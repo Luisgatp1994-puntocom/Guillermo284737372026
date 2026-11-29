@@ -121,7 +121,7 @@ function elegirFormato(titulo, cb) {
   const bg = document.createElement("div"); bg.className = "sheet-bg";
   bg.innerHTML = `<div class="sheet" role="dialog"><div class="grab"></div><div class="shead"><h2>${esc(titulo)}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
     <p class="note" style="margin:0 2px 6px">¿Cómo lo quieres compartir?</p>
-    <div class="fmt"><button data-f="img"><i>🖼</i><b>Imagen</b><small>Se ve en cualquier celular, directo en el chat</small></button><button data-f="pdf"><i>📄</i><b>PDF</b><small>Para imprimir o guardar</small></button></div></div>`;
+    <div class="fmt"><button data-f="img"><i class="tile t-acc">${SVG.imagen}</i><b>Imagen</b><small>Se ve en cualquier celular, directo en el chat</small></button><button data-f="pdf"><i class="tile t-bad">${SVG.doc}</i><b>PDF</b><small>Para imprimir o guardar</small></button></div></div>`;
   document.body.appendChild(bg);
   const close = () => bg.remove(); bg.onclick = e => { if (e.target === bg) close(); }; bg.querySelector("[data-close]").onclick = close;
   bg.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { close(); cb(b.dataset.f); });
@@ -138,7 +138,7 @@ async function entregar(arch, nombre, listo, mensaje) {
   const esImg = files[0].type.startsWith("image/");
   const bg = document.createElement("div"); bg.className = "sheet-bg";
   bg.innerHTML = `<div class="sheet" role="dialog"><div class="grab"></div><div class="shead"><h2>✅ ${esc(listo)}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
-    <p class="note" style="margin:0 2px 10px">${esImg ? "🖼" : "📄"} ${files.length > 1 ? `${files.length} imágenes` : esc(files[0].name)}</p>
+    <p class="note" style="margin:0 2px 10px">${files.length > 1 ? `${files.length} imágenes` : esc(files[0].name)}</p>
     ${mensaje ? `<div class="card spad" style="margin-bottom:12px;white-space:pre-line;font-size:14px">${esc(mensaje)}</div>` : ""}
     <button class="btn ok" id="shWa" style="width:100%;font-size:17px;padding:16px">${I.wa} Compartir por WhatsApp</button><p class="note" style="margin:8px 2px 12px;text-align:center">Escoge WhatsApp y el chat o grupo.${mensaje ? " El mensaje queda copiado: si no aparece, mantén presionado y pega." : ""}</p>
     <button class="btn line" id="shBaj" style="width:100%">⬇ Descargar</button></div>`;
@@ -649,7 +649,7 @@ async function pintarHubExtra(sabPend) {
     evs.sort((a, b) => a.f < b.f ? -1 : 1);
     const ev3 = evs.slice(0, 3);
     let hh = "";
-    if (CG.me && CG.me.persona) hh += `<div class="hnx">Tus asignaciones</div>` + (mias.length ? mias.map(x => fila(x.f, `${x.ico} ${x.que}`, x.det, `<span class="pill t-warn">${dias(HOY, x.f) <= 7 ? (dias(HOY, x.f) === 0 ? "Hoy" : dias(HOY, x.f) === 1 ? "Mañana" : "Tuya") : "Tuya"}</span>`)).join("") : `<p class="note" style="margin:6px 0 8px">No tienes asignaciones próximas 🙌🏽</p>`);
+    if (CG.me && CG.me.persona) hh += `<div class="hnx">Tus asignaciones</div>` + (mias.length ? mias.map(x => fila(x.f, x.que, x.det, `<span class="pill t-warn">${dias(HOY, x.f) <= 7 ? (dias(HOY, x.f) === 0 ? "Hoy" : dias(HOY, x.f) === 1 ? "Mañana" : "Tuya") : "Tuya"}</span>`)).join("") : `<p class="note" style="margin:6px 0 8px">No tienes asignaciones próximas 🙌🏽</p>`);
     if (ev3.length) hh += `<div class="hnx">Próximos eventos</div>` + ev3.map(e => fila(e.f, e.t, "", `<span class="pill t-acc">${falta(e.f)}</span>`, 1)).join("");
     nx.innerHTML = hh ? `<div class="hweek"><div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Lo que viene</div>${hh}</div>` : "";
   }
@@ -729,7 +729,7 @@ function vAsist() {
     h += `<div class="label">${REU[t]}${rs[t].n ? ` · promedio ${rs[t].prom}` : ""}</div><div class="card" style="padding:4px 14px">${fechas.map(f => { const r = asistDe(f, t); const fut = f > HOY;
       return `<button class="asr ${r ? "" : fut ? "fut" : "falta"}" data-af="${f}" data-at="${t}"><span><b>${DIAS[((new Date(f + "T12:00").getDay() + 6) % 7) + 1]} ${corto(f)}</b>${r ? `<small>${+r.d.sala || 0} en el salón · ${+r.d.zoom || 0} por videoconferencia</small>` : `<small>${fut ? "Próxima" : "Sin registrar"}</small>`}</span><b class="asn">${r ? totalAsist(r) : fut ? "" : "+"}</b></button>`; }).join("") || `<p class="note">No hay reuniones este mes.</p>`}</div>`;
   }
-  h += `<div class="acc"><button class="btn line" id="s88"><i>📤</i>Compartir registro S-88 (año ${anioServicio(CG.mes)})</button></div>`;
+  h += `<div class="acc"><button class="btn line" id="s88"><i>${SVG.compartir}</i>Compartir registro S-88 (año ${anioServicio(CG.mes)})</button></div>`;
   h += `<p class="note" style="margin:10px 4px">Toca una reunión para anotar cuántos asistieron. El promedio del fin de semana suma las dos reuniones del sábado. Sirve para el informe a la sucursal.</p>`;
   $("#cview").innerHTML = h; ms.bind(); bindTabs();
   document.querySelectorAll("[data-af]").forEach(b => b.onclick = () => fichaAsist(b.dataset.af, b.dataset.at));
@@ -821,7 +821,7 @@ function vVmc() {
     const est = !d ? ["Vacío", "t-idle"] : sinReunion(d) ? ["Sin reunión", "t-warn"] : n >= 15 ? ["Completo", "t-ok"] : n ? [`${n} asignados`, "t-info"] : ["Falta asignar", "t-bad"];
     h += `<button class="card trow st-${est[1].slice(2)}" data-sem="${l}"><span class="dpill" style="background:${sinReunion(d) ? "var(--warn-soft);color:var(--warn)" : "var(--accent-soft);color:var(--accent)"}">${fd(l).d}–${fd(sumDias(l, 6)).d}</span><div style="flex:1;min-width:0;text-align:left"><b>Semana ${tituloSemana(l)}</b><div class="note">${d ? (sinReunion(d) ? esc(d.evento + (d.eventoTema ? " · " + d.eventoTema : "")) + " · no hay reunión" : esc(d.lectura || "Sin lectura") + (d.t1.titulo ? " · " + esc(d.t1.titulo) : "")) : "Sin programa"}</div></div><span class="pill ${est[1]}">${est[0]}</span></button>`;
   }
-  h += `</div><div class="acc">${cAdmin() ? `<button class="btn line" id="jwMes"><i>⬇️</i>Traer de JW</button>` : ""}<button class="btn line" id="pdfVmc"><i>📤</i>Compartir mes</button><button class="btn line" id="rotVmc"><i>📊</i>Rotación</button>${cAdmin() ? `<button class="btn line" id="s89Mes"><i>🧾</i>Papeletas</button>` : ""}</div>`;
+  h += `</div><div class="acc">${cAdmin() ? `<button class="btn line" id="jwMes"><i>${SVG.bajar}</i>Traer de JW</button>` : ""}<button class="btn line" id="pdfVmc"><i>${SVG.compartir}</i>Compartir mes</button><button class="btn line" id="rotVmc"><i>${SVG.barras}</i>Rotación</button>${cAdmin() ? `<button class="btn line" id="s89Mes"><i>${SVG.papel}</i>Papeletas</button>` : ""}</div>`;
   $("#cview").innerHTML = h; ms.bind(); bindTabs();
   document.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => fichaVmc(b.dataset.sem));
   $("#rotVmc").onclick = () => abrirRot("vmc");
@@ -1386,14 +1386,43 @@ function vRec() {
     hojaImprimible(ws, false); await descargar(wb, "Aseo y hospitalidad.xlsx");
   });
 }
-const EV_TIPOS = [["regional", "Asamblea regional", "🏟️"], ["circuito", "Asamblea de circuito", "🏢"], ["conme", "Conmemoración", "🍷"], ["campana", "Campaña", "📣"], ["especial", "Programa especial", "🗓️"], ["discurso", "Discurso especial", "🎤"], ["visita", "Visita del superintendente", "👤"], ["mant", "Mantenimiento o aseo general", "🛠️"], ["otro", "Otro", "📌"]];
+const EV_TIPOS = [["regional", "Asamblea regional", "estadio"], ["circuito", "Asamblea de circuito", "edificio"], ["conme", "Conmemoración", "copa"], ["campana", "Campaña", "campana"], ["especial", "Programa especial", "calcheck"], ["discurso", "Discurso especial", "mic"], ["visita", "Visita del superintendente", "persona"], ["mant", "Mantenimiento o aseo general", "herramienta"], ["otro", "Otro", "pin"]];
 function tipoEvento(e) { const d = e.d || {}; if (d.tipo) return d.tipo; const t = (d.titulo || "").toLowerCase();
   return /campa/.test(t) ? "campana" : /regional|felices/.test(t) ? "regional" : /circuito/.test(t) && /asamblea/.test(t) ? "circuito" : /superintendente|visita/.test(t) ? "visita" : /conmemor/.test(t) && /discurso/.test(t) ? "discurso" : /conmemor/.test(t) ? "conme" : /discurso/.test(t) ? "discurso" : /programa|especial/.test(t) ? "especial" : /mantenim|vigilancia|aseo/.test(t) ? "mant" : "otro"; }
-const icoEvento = e => (EV_TIPOS.find(x => x[0] === tipoEvento(e)) || EV_TIPOS[8])[2];
+const icoEvento = e => tileSvg((EV_TIPOS.find(x => x[0] === tipoEvento(e)) || EV_TIPOS[8])[2], "t-warn");
 function rangoEvento(e) { const a = e.k, b = e.d.hasta && e.d.hasta !== e.k ? e.d.hasta : null; const F = f => { const [y, m, d] = f.split("-").map(Number); return { y, m, d }; };
   const x = F(a); if (!b) return `${DIAS[isoDia(a)].toLowerCase()}, ${x.d} de ${MES[x.m - 1]} de ${x.y}${e.d.hora ? " " + e.d.hora : ""}`;
   const z = F(b); return x.m === z.m && x.y === z.y ? `${x.d}-${z.d} de ${MES[x.m - 1]} de ${x.y}` : `${x.d} de ${MES[x.m - 1]}${x.y !== z.y ? " de " + x.y : ""}-${z.d} de ${MES[z.m - 1]} de ${z.y}`; }
-function listaEventos(evs) { return evs.map(e => `<button class="card evrow" data-eid="${e.id}"><span class="evi">${icoEvento(e)}</span><span class="evt"><b>${esc(e.d.titulo)}</b><small>${rangoEvento(e)}</small>${e.d.notas ? `<small class="note">${esc(e.d.notas)}</small>` : ""}</span>${e.k >= HOY ? `<span class="pill t-acc">${dias(HOY, e.k) === 0 ? "Hoy" : dias(HOY, e.k) === 1 ? "Mañana" : dias(HOY, e.k) < 60 ? `En ${dias(HOY, e.k)} días` : `En ${Math.round(dias(HOY, e.k) / 30)} meses`}</span>` : (e.d.hasta || e.k) >= HOY ? `<span class="pill t-ok">En curso</span>` : ""}</button>`).join(""); }
+function listaEventos(evs) { return evs.map(e => `<button class="card evrow" data-eid="${e.id}">${icoEvento(e)}<span class="evt"><b>${esc(e.d.titulo)}</b><small>${rangoEvento(e)}</small>${e.d.notas ? `<small class="note">${esc(e.d.notas)}</small>` : ""}</span>${e.k >= HOY ? `<span class="pill t-acc">${dias(HOY, e.k) === 0 ? "Hoy" : dias(HOY, e.k) === 1 ? "Mañana" : dias(HOY, e.k) < 60 ? `En ${dias(HOY, e.k)} días` : `En ${Math.round(dias(HOY, e.k) / 30)} meses`}</span>` : (e.d.hasta || e.k) >= HOY ? `<span class="pill t-ok">En curso</span>` : ""}</button>`).join(""); }
+/* ===== Íconos de línea (mismo estilo de la app) ===== */
+const _sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const SVG = {
+  megafono: _sv('<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>'),
+  doc: _sv('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),
+  estadio: _sv('<ellipse cx="12" cy="9" rx="9" ry="3.5"/><path d="M3 9v5c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5V9M7 12v4.5M12 12.5v5M17 12v4.5"/>'),
+  edificio: _sv('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2"/>'),
+  copa: _sv('<path d="M7 3h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14v7M8 21h8"/>'),
+  campana: _sv('<path d="M4 21V4M4 4h11l-2 4 2 4H4"/>'),
+  calcheck: _sv('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>'),
+  mic: _sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>'),
+  persona: _sv('<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>'),
+  herramienta: _sv('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>'),
+  pin: _sv('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  libro: _sv('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>'),
+  libro2: _sv('<path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>'),
+  mano: _sv('<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5.2-3l-2-3.5a1.5 1.5 0 0 1 2.6-1.5L8 14"/>'),
+  sliders: _sv('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+  mapa: _sv('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+  bajar: _sv('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  compartir: _sv('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
+  barras: _sv('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  papel: _sv('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+  imagen: _sv('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'),
+  tablero: _sv('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/>')
+};
+const tileSvg = (k, tono) => `<span class="tile ${tono} ti">${SVG[k] || SVG.pin}</span>`;
+const ICO_ASIG = { "📖": ["libro2", "t-acc"], "🎤": ["mic", "t-acc"], "📘": ["libro", "t-cyan"], "🙋": ["mano", "t-ok"], "🎙️": ["mic", "t-warn"], "🎛️": ["sliders", "t-bad"], "🗺️": ["mapa", "t-ok"] };
+const icoAsig = e => { const x = ICO_ASIG[e] || ["pin", "t-acc"]; return tileSvg(x[0], x[1]); };
 /* ================= TABLERO DE ANUNCIOS ================= */
 const vistosKey = () => "dtb_vistos_" + (LS.get("dtb_uid") || "x");
 const vistos = () => { try { return new Set(JSON.parse(LS.get(vistosKey()) || "[]")); } catch (e) { return new Set(); } };
@@ -1403,10 +1432,10 @@ const anunNuevos = () => { const v = vistos(); return anunciosVigentes().filter(
 function htmlAnuncios(admin) {
   const l = anunciosVigentes(), v = vistos();
   const grupo = t => l.filter(a => (a.d.tipo || "anuncio") === t);
-  const fila = a => `<button class="card evrow" data-an="${a.id}"><span class="evi">${a.d.tipo === "doc" ? "📄" : "📢"}</span><span class="evt"><b>${esc(a.d.titulo)}</b><small>${corto(a.d.fecha || a.k)}${a.d.arch ? ` · ${a.d.arch.tipo === "application/pdf" ? "PDF" : "Imagen"} adjunto` : ""}</small>${a.d.texto ? `<small class="note clamp2">${esc(a.d.texto)}</small>` : ""}</span>${v.has(a.id) ? "" : `<span class="pill t-bad">Nuevo</span>`}</button>`;
+  const fila = a => `<button class="card evrow" data-an="${a.id}">${a.d.tipo === "doc" ? tileSvg("doc", "t-bad") : tileSvg("megafono", "t-bad")}<span class="evt"><b>${esc(a.d.titulo)}</b><small>${corto(a.d.fecha || a.k)}${a.d.arch ? ` · ${a.d.arch.tipo === "application/pdf" ? "PDF" : "Imagen"} adjunto` : ""}</small>${a.d.texto ? `<small class="note clamp2">${esc(a.d.texto)}</small>` : ""}</span>${v.has(a.id) ? "" : `<span class="pill t-bad">Nuevo</span>`}</button>`;
   const an = grupo("anuncio"), dc = grupo("doc");
-  let h = `<div class="label">📢 Anuncios <span class="pill ${an.some(a => !v.has(a.id)) ? "t-bad" : "t-idle"}">${an.length}</span></div><div class="list">${an.map(fila).join("") || vacio("Sin anuncios por ahora.")}</div>
-    <div class="label">📄 Documentos y cartas <span class="pill ${dc.some(a => !v.has(a.id)) ? "t-bad" : "t-idle"}">${dc.length}</span></div><div class="list">${dc.map(fila).join("") || vacio("Sin documentos ni cartas.")}</div>`;
+  let h = `<div class="label">Anuncios <span class="pill ${an.some(a => !v.has(a.id)) ? "t-bad" : "t-idle"}">${an.length}</span></div><div class="list">${an.map(fila).join("") || vacio("Sin anuncios por ahora.")}</div>
+    <div class="label">Documentos y cartas <span class="pill ${dc.some(a => !v.has(a.id)) ? "t-bad" : "t-idle"}">${dc.length}</span></div><div class="list">${dc.map(fila).join("") || vacio("Sin documentos ni cartas.")}</div>`;
   if (admin) { h += `<button class="btn pri" style="width:100%;margin-top:12px" id="nuevoAn">+ Publicar anuncio o carta</button>`;
     const viejos = R("anuncio").filter(a => a.d.hasta && a.d.hasta < HOY); if (viejos.length) h += `<details class="mas"><summary>Ver ${viejos.length} vencidos</summary><div class="list" style="margin-top:8px">${viejos.map(fila).join("")}</div></details>`; }
   return h;
@@ -1419,7 +1448,7 @@ function vAnuncios() { $("#cview").innerHTML = tabs(SEC.rec.tabs) + htmlAnuncios
 async function verAnuncio(a, rehacer) {
   if (!a) return; marcarVisto(a.id); const d = a.d;
   const bg = document.createElement("div"); bg.className = "sheet-bg";
-  bg.innerHTML = `<div class="sheet" role="dialog"><div class="grab"></div><div class="shead"><h2>${d.tipo === "doc" ? "📄" : "📢"} ${esc(d.titulo)}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+  bg.innerHTML = `<div class="sheet" role="dialog"><div class="grab"></div><div class="shead"><h2>${esc(d.titulo)}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
     <p class="note" style="margin:0 2px 10px">Publicado el ${corto(d.fecha || a.k)}${d.autor ? " por " + esc(d.autor) : ""}${d.hasta ? ` · visible hasta el ${corto(d.hasta)}` : ""}</p>
     ${d.texto ? `<div class="card spad" style="white-space:pre-line;font-size:15px;line-height:1.5;margin-bottom:12px">${esc(d.texto)}</div>` : ""}
     <div id="anArch">${d.arch ? `<p class="note" style="text-align:center;padding:14px">Cargando adjunto…</p>` : ""}</div>
@@ -1430,8 +1459,8 @@ async function verAnuncio(a, rehacer) {
   const del = bg.querySelector("#anDel"); if (del) del.onclick = async () => { if (!confirm("¿Borrar este anuncio?")) return; await cBorrar(a.id, `Se borró el anuncio ${d.titulo}`); bg.remove(); rehacer && rehacer(); };
   if (d.arch) { try { const f = await rpc("cong_archivo", { p_clave: a.id }); const box = bg.querySelector("#anArch"); if (!f || !f.data) { box.innerHTML = `<p class="note">No se encontró el adjunto.</p>`; return; }
       const blob = await (await fetch(f.data)).blob(); const url = URL.createObjectURL(blob);
-      box.innerHTML = (f.tipo || "").startsWith("image/") ? `<img src="${url}" alt="" style="width:100%;border-radius:16px;box-shadow:var(--shadow);margin-bottom:10px">` : `<div class="card spad" style="text-align:center;margin-bottom:10px">📄 <b>${esc(f.nombre || "Documento.pdf")}</b></div>`;
-      box.insertAdjacentHTML("beforeend", `<div class="row"><button class="btn ok" id="anVer">${(f.tipo || "").startsWith("image/") ? "Ver en grande" : "Abrir documento"}</button><button class="btn line" id="anSh">📤 Compartir</button></div>`);
+      box.innerHTML = (f.tipo || "").startsWith("image/") ? `<img src="${url}" alt="" style="width:100%;border-radius:16px;box-shadow:var(--shadow);margin-bottom:10px">` : `<div class="card evrow" style="margin-bottom:10px">${tileSvg("doc", "t-bad")}<span class="evt"><b>${esc(f.nombre || "Documento.pdf")}</b><small>Documento PDF</small></span></div>`;
+      box.insertAdjacentHTML("beforeend", `<div class="row"><button class="btn ok" id="anVer">${(f.tipo || "").startsWith("image/") ? "Ver en grande" : "Abrir documento"}</button><button class="btn line" id="anSh">Compartir</button></div>`);
       bg.querySelector("#anVer").onclick = () => window.open(url, "_blank");
       bg.querySelector("#anSh").onclick = () => entregar(new File([blob], f.nombre || "documento", { type: blob.type }), f.nombre || "documento", "Listo", `${d.titulo}${d.texto ? "\n" + d.texto : ""}`);
     } catch (e) { bg.querySelector("#anArch").innerHTML = `<p class="note">${esc(e.message)}</p>`; } }
@@ -1439,7 +1468,7 @@ async function verAnuncio(a, rehacer) {
 function fichaAnuncio(a, rehacer) {
   const d = a ? a.d : { tipo: "anuncio", titulo: "", texto: "", hasta: "" }; let archivo = null;
   hoja(`<div class="shead"><h2>${a ? "Editar" : "Publicar"}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
-    <div class="segT" style="margin-bottom:12px"><button data-tp="anuncio" class="${d.tipo !== "doc" ? "on" : ""}">📢 Anuncio</button><button data-tp="doc" class="${d.tipo === "doc" ? "on" : ""}">📄 Documento o carta</button></div>
+    <div class="segT" style="margin-bottom:12px"><button data-tp="anuncio" class="${d.tipo !== "doc" ? "on" : ""}">Anuncio</button><button data-tp="doc" class="${d.tipo === "doc" ? "on" : ""}">Documento o carta</button></div>
     ${campo("Título", inp("anT", d.titulo, "Ej.: Limpieza general del Salón"))}
     ${campo("Mensaje", `<textarea id="anX" rows="4" placeholder="Lo que deben saber los hermanos">${esc(d.texto || "")}</textarea>`)}
     ${campo("Adjunto (foto o PDF, opcional)", `<input type="file" id="anF" accept="image/*,application/pdf"><small class="note" id="anFi">${d.arch ? "Ya tiene: " + esc(d.arch.nombre) + " (si subes otro, se reemplaza)" : "Máximo 4 MB"}</small>`)}
@@ -1480,7 +1509,7 @@ function fichaEvento(e) {
   if (!cAdmin()) return;
   const d = e ? e.d : { titulo: "Visita del superintendente de circuito", hasta: "", notas: "" };
   hoja(`<div class="shead"><h2>${e ? "Editar evento" : "Nuevo evento"}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
-    ${campo("Tipo", `<select id="eTp">${EV_TIPOS.map(([k, n, i]) => `<option value="${k}" ${tipoEvento({ d }) === k ? "selected" : ""}>${i} ${n}</option>`).join("")}</select>`)}
+    ${campo("Tipo", `<select id="eTp">${EV_TIPOS.map(([k, n]) => `<option value="${k}" ${tipoEvento({ d }) === k ? "selected" : ""}>${n}</option>`).join("")}</select>`)}
     ${campo("Evento", `<input id="eT" list="eLista" value="${esc(d.titulo)}"><datalist id="eLista"><option>Visita del superintendente de circuito</option><option>Asamblea regional</option><option>Asamblea de circuito</option><option>Conmemoración</option><option>Campaña especial</option></datalist>`)}
     <div class="grid2">${campo("Desde", `<input id="eD" type="date" value="${e ? e.k : HOY}">`)}${campo("Hasta", `<input id="eH" type="date" value="${esc(d.hasta || "")}">`)}</div>
     ${campo("Hora (opcional)", inp("eHr", d.hora, "Ej.: 9:20 a.m."))}${campo("Notas", inp("eN", d.notas, "Lugar, horario, qué cambia"))}
@@ -1876,7 +1905,7 @@ function vMiEspacio() {
     <div class="hubsub"><span>${fechaL}</span><span class="pill t-acc">Publicador</span><span class="pill t-idle">Grupo ${yo.grupo} · ${HOR[yo.horario] || ""}</span></div>`;
   // ---- Esta semana: mis asignaciones de los próximos 7 días + sábado + jueves
   const items = [];
-  asig.filter(x => x.f <= sem7).forEach(x => items.push({ f: x.f, t: `${x.ico} ${x.que}`, s: x.det, c: "mia" }));
+  asig.filter(x => x.f <= sem7).forEach(x => items.push({ f: x.f, t: x.que, s: x.det, c: "mia" }));
   if (permPub("semana")) {
     const sab = (typeof sabados === "function" ? sabados() : []).find(p => p.f >= hoy && p.f <= sem7);
     if (sab) { const o = sab.o ? H(sab.o) : null; items.push(sab.e === "evento" ? { f: sab.f, o: 1, t: "Sin reunión el sábado", s: "Asamblea o evento" } : { f: sab.f, t: sab.d ? `Discurso: «${tit(sab.d)}»` : "Discurso público", s: o ? `Hermano ${o.nombre}${C(o.cong) ? " · " + cname(o.cong) : ""}` : "Orador por confirmar" }); }
@@ -1896,12 +1925,12 @@ function vMiEspacio() {
     return cerrado(m) ? `<div class="iv"><b>${nom}</b><span>Cerrado. Habla con tu encargado.</span></div>` : `<div class="iv"><b>${nom}</b><span class="wa">Falta enviarlo</span></div>`; };
   const proxL = asig.slice(0, 3);
   const tarjI = permPub("inf") ? `<button class="mcard ci" data-ir="mieI"><span class="mh"><b>Informe</b><span class="mas">＋</span></span>${lineaInf(mAnt, iAnt, false)}${lineaInf(mAct, iAct, true)}</button>` : "";
-  const tarjP = permPub("asig") ? `<button class="mcard cp" data-ir="mieA"><span class="mh"><b>Próximos</b>${asig.length ? `<span class="nb">${asig.length}</span>` : ""}</span>${proxL.map(x => `<div class="pv"><span>${x.ico}</span><span><b>${esc(x.que)}</b><small>${DIAS[isoDia(x.f)].toLowerCase()} ${fd(x.f).d}</small></span></div>`).join("") || `<small class="note">Sin asignaciones próximas 🙌🏽</small>`}</button>` : "";
+  const tarjP = permPub("asig") ? `<button class="mcard cp" data-ir="mieA"><span class="mh"><b>Próximos</b>${asig.length ? `<span class="nb">${asig.length}</span>` : ""}</span>${proxL.map(x => `<div class="pv">${icoAsig(x.ico)}<span><b>${esc(x.que)}</b><small>${DIAS[isoDia(x.f)].toLowerCase()} ${fd(x.f).d}</small></span></div>`).join("") || `<small class="note">Sin asignaciones próximas 🙌🏽</small>`}</button>` : "";
   if (tarjI || tarjP) home += `<div class="mcards ${tarjI && tarjP ? "" : "uno"}">${tarjI}${tarjP}</div>`;
   // Tablero de anuncios (resumen)
   if (permPub("rec")) { const vs = vistos(); const an = anunciosVigentes(); const nA = an.filter(a => (a.d.tipo || "anuncio") === "anuncio"), nD = an.filter(a => a.d.tipo === "doc");
     const nuevo = l => l.filter(a => !vs.has(a.id)).length;
-    home += `<div class="hweek tab"><div class="t">📌 Tablero de anuncios</div><button class="hev" data-ir="mieN"><span class="evi">📢</span><span style="flex:1"><b>Anuncios</b></span>${nuevo(nA) ? `<span class="nbr">${nuevo(nA)}</span>` : `<span class="note">${nA.length}</span>`}</button><button class="hev" data-ir="mieN"><span class="evi">📄</span><span style="flex:1"><b>Documentos y cartas</b></span>${nuevo(nD) ? `<span class="nbr">${nuevo(nD)}</span>` : `<span class="note">${nD.length}</span>`}</button></div>`; }
+    home += `<div class="hweek tab"><div class="t">${SVG.tablero}Tablero de anuncios</div><button class="hev" data-ir="mieN">${tileSvg("megafono", "t-bad")}<span style="flex:1"><b>Anuncios</b></span>${nuevo(nA) ? `<span class="nbr">${nuevo(nA)}</span>` : `<span class="note">${nA.length}</span>`}</button><button class="hev" data-ir="mieN">${tileSvg("doc", "t-bad")}<span style="flex:1"><b>Documentos y cartas</b></span>${nuevo(nD) ? `<span class="nbr">${nuevo(nD)}</span>` : `<span class="note">${nD.length}</span>`}</button></div>`; }
   // ---- Secciones
   const SEC = [["mieA", "asig", "Mis asignaciones", "Reuniones, acomodadores y predicación", "t-acc", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>'],
     ["mieP", "pred", "Predicación", "Salidas de la semana", "t-ok", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'],
@@ -1911,7 +1940,7 @@ function vMiEspacio() {
   if (SEC.length) home += `<div class="label" style="margin:4px 6px 10px">Secciones</div><div class="hubgrid">${SEC.map(([to, , n, d, tono, ico]) => `<button class="hcard cuad" data-ir="${to}">${to === "mieA" && asig.length ? `<span class="bd n">${asig.length}</span>` : ""}<span class="tile ${tono}">${ico}</span><span class="txt"><b>${n}</b><small>${d}</small></span></button>`).join("")}</div>`;
   // ---- Detalle de cada sección
   if (V === "asig") {
-    const filaA = x => { const F = fd(x.f); const dd = dias(hoy, x.f); return `<div class="card srow mie-a"><span class="dpill" style="background:var(--accent-soft);color:var(--accent)"><small>${DIAS[isoDia(x.f)].slice(0, 3)}</small>${F.d} ${F.m.slice(0, 3)}</span><div style="flex:1;min-width:0"><b>${x.ico} ${esc(x.que)}</b><div class="note">${esc(x.det)}</div></div>${dd <= 7 ? `<span class="pill t-warn">${dd === 0 ? "Hoy" : dd === 1 ? "Mañana" : `En ${dd} días`}</span>` : ""}</div>`; };
+    const filaA = x => { const F = fd(x.f); const dd = dias(hoy, x.f); return `<div class="card srow mie-a"><span class="dpill" style="background:var(--accent-soft);color:var(--accent)"><small>${DIAS[isoDia(x.f)].slice(0, 3)}</small>${F.d} ${F.m.slice(0, 3)}</span><div style="flex:1;min-width:0"><b>${esc(x.que)}</b><div class="note">${esc(x.det)}</div></div>${dd <= 7 ? `<span class="pill t-warn">${dd === 0 ? "Hoy" : dd === 1 ? "Mañana" : `En ${dd} días`}</span>` : ""}</div>`; };
     h += asig.length ? `<div class="list">${asig.slice(0, 3).map(filaA).join("")}</div>${asig.length > 3 ? `<details class="mas"><summary>Ver las otras ${asig.length - 3} asignaciones</summary><div class="list" style="margin-top:8px">${asig.slice(3).map(filaA).join("")}</div></details>` : ""}`
       : `<div class="card note" style="padding:16px">No tienes asignaciones de aquí a fin del próximo mes. 🙌</div>`;
   }
