@@ -78,7 +78,7 @@ let _xl = null;
 function cargarExcel() {
   if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
   if (_xl) return _xl;
-  _xl = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"; s.onload = () => ok(window.ExcelJS); s.onerror = () => { _xl = null; no(new Error("No se pudo cargar el generador de Excel. Revisa tu internet.")); }; document.head.appendChild(s); });
+  _xl = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/exceljs.min.js"; s.onload = () => ok(window.ExcelJS); s.onerror = () => { _xl = null; no(new Error("No se pudo cargar el generador de Excel. Revisa tu internet.")); }; document.head.appendChild(s); });
   return _xl;
 }
 const borde = { top: { style: "thin", color: { argb: "FF555555" } }, left: { style: "thin", color: { argb: "FF555555" } }, bottom: { style: "thin", color: { argb: "FF555555" } }, right: { style: "thin", color: { argb: "FF555555" } } };
@@ -104,12 +104,12 @@ function copiarSilencio(t) { try { navigator.clipboard.writeText(t).catch(() => 
 let _pdfjs = null;
 async function cargarPdfJs() {
   if (_pdfjs) return _pdfjs;
-  await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"; sc.onload = ok; sc.onerror = () => ko(new Error("No se pudo cargar el conversor a imagen. Revisa el internet.")); document.head.appendChild(sc); });
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "vendor/pdf.min.js"; sc.onload = ok; sc.onerror = () => ko(new Error("No se pudo cargar el conversor a imagen. Revisa el internet.")); document.head.appendChild(sc); });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js";
   return (_pdfjs = window.pdfjsLib);
 }
 async function pdfAImagenes(bytes, base) {
-  const L = await cargarPdfJs(); const doc = await L.getDocument({ data: bytes.slice(0) }).promise; const out = [];
+  const L = await cargarPdfJs(); const doc = await L.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise; const out = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const pg = await doc.getPage(i); const vp = pg.getViewport({ scale: 2.4 }); const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
     const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: ctx, viewport: vp }).promise;
@@ -278,11 +278,11 @@ async function vUsuarios() {
   let us = []; try { us = await rpc("cong_usuarios", {}); } catch (e) { toast(e.message); }
   let h = tabs(SEC.pub.tabs) + `<p class="note" style="margin:6px 4px 12px">Cada uno entra con <b>su nombre y su PIN</b>. <b>Administrador</b> organiza y edita (solo su grupo en Informes, salvo que vea todos). <b>Consulta</b> solo mira. <b>Publicador</b> ve su espacio: asignaciones e informe.</p>
   <input id="bqu" placeholder="Buscar usuario…" style="margin:0 0 8px"><div class="list" id="ulist">`;
-  h += us.map(u => `<button class="card prow2" data-uid="${u.id}" ${u.super ? "disabled" : ""}><span class="av ${u.rol === "admin" ? "t-acc" : u.rol === "publicador" ? "t-ok" : "t-idle"}">${esc(ini(u.etiqueta))}</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(u.etiqueta)}</b><small class="note" style="display:block">${u.super ? "Super administrador" : u.rol === "admin" ? (u.todos ? "Administrador · ve todos los grupos" : "Administrador") : u.rol === "publicador" ? "Publicador" : "Consulta"} · ${HOR[u.grupo] || ""}</small></span></button>`).join("");
+  h += us.map(u => `<button class="card prow2" data-uid="${u.id}" ${u.super ? "disabled" : ""}><span class="av ${u.rol === "admin" ? "t-acc" : u.rol === "publicador" ? "t-ok" : "t-idle"}">${esc(ini(u.etiqueta))}</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(u.etiqueta)}</b><small class="note" style="display:block">${u.super ? "Super administrador" : u.rol === "admin" ? (u.todos ? "Administrador · ve todos los grupos" : "Administrador") : u.rol === "publicador" ? "Publicador" : "Consulta"} · ${HOR[u.grupo] || ""}${u.ses ? ` · ${u.ses} dispositivo${u.ses === 1 ? "" : "s"}` : ""}</small></span>${u.bloq ? `<span class="tag t-bad" style="flex:none">Bloqueado</span>` : ""}</button>`).join("");
   h += `</div><button class="btn pri" style="width:100%;margin-top:12px" id="nuevoU">+ Crear acceso para un hermano</button>`;
-  if (SUPER) h += vPermisos() + `<div class="label" style="margin-top:22px">Respaldos</div><div class="card spad" id="respBox"><p class="note" style="margin:0">Cargando…</p></div>`;
+  if (SUPER) h += vPermisos() + `<div class="label" style="margin-top:22px">Respaldos</div><div class="card spad" id="respBox"><p class="note" style="margin:0">Cargando…</p></div><div class="label" style="margin-top:22px">Bitácora de seguridad</div><div class="card spad" id="bitBox"><p class="note" style="margin:0">Cargando…</p></div>`;
   $("#cview").innerHTML = h; bindTabs();
-  if (SUPER) { bindPermisos(); pintaRespaldos(); }
+  if (SUPER) { bindPermisos(); pintaRespaldos(); pintaBitacora(); }
   document.querySelectorAll("[data-uid]").forEach(b => b.onclick = () => fichaUsuario(us.find(u => u.id === +b.dataset.uid)));
   $("#nuevoU").onclick = () => fichaUsuario(null);
   $("#bqu").oninput = e => { const t = norm(e.target.value); document.querySelectorAll("#ulist [data-uid]").forEach(b => b.hidden = t && !norm(b.textContent).includes(t)); };
@@ -297,7 +297,7 @@ function fichaUsuario(u, personaId) {
     ${SUPER ? `<label class="ic chk" id="uTw" style="margin:4px 0 10px"><input type="checkbox" id="uT" ${u && u.todos ? "checked" : ""}> Ve todos los grupos (coordinador o secretario)</label>` : ""}
     ${campo(u ? "Nuevo PIN (déjalo vacío para no cambiarlo)" : "PIN", inp("uX", "", "Publicador y consulta: 4 a 8 números · Admin: 6 a 8", 'inputmode="numeric" maxlength="8" autocomplete="off"'))}
     <p class="note" style="margin:0 2px 10px">El PIN puede repetirse entre hermanos: cada uno entra escogiendo su nombre.</p>
-    <button class="btn pri" id="uOk">Guardar</button>${u ? `<button class="btn bad" id="uDel">Quitar acceso</button>` : ""}`,
+    <button class="btn pri" id="uOk">Guardar</button>${u ? `<button class="btn line" id="uSes">${u.bloq ? "Desbloquear y cerrar sus sesiones" : "Cerrar sus sesiones abiertas"}${u.ses ? ` (${u.ses})` : ""}</button><button class="btn bad" id="uDel">Quitar acceso</button>` : ""}`,
     (bg, close) => {
       const q = x => bg.querySelector(x); let rol = rol0;
       const vis = () => { if (q("#uHw")) q("#uHw").hidden = rol === "publicador"; if (q("#uTw")) q("#uTw").hidden = rol !== "admin"; };
@@ -311,6 +311,7 @@ function fichaUsuario(u, personaId) {
         try { document.body.classList.add("loading"); await rpc("cong_acceso_guardar", { p_d: d }); close(); toast(u ? "Acceso actualizado" : `Listo: ${nombre} ya puede entrar con su nombre y PIN`); if (CG.tab === "usuarios") vUsuarios(); else { await cCargar(); cRender(); } }
         catch (e) { toast(e.message); } finally { document.body.classList.remove("loading"); }
       };
+      const us2 = q("#uSes"); if (us2) us2.onclick = async () => { try { const n = await rpc("cong_sesiones_cerrar", { p_id: u.id }); close(); toast(`Listo: ${u.etiqueta} queda desbloqueado${n ? ` y se cerraron ${n} ${n === 1 ? "sesión" : "sesiones"}` : ""}`); vUsuarios(); } catch (e) { toast(e.message); } };
       const dl = q("#uDel"); if (dl) dl.onclick = async () => { if (!confirm(`¿Quitarle el acceso a ${u.etiqueta}?`)) return; try { await rpc("cong_usuario_borrar", { p_id: u.id }); close(); toast("Acceso quitado"); vUsuarios(); } catch (e) { toast(e.message); } };
     });
 }
@@ -1618,7 +1619,7 @@ let _pdflib = null;
 function cargarPdfLib() {
   if (window.PDFLib) return Promise.resolve(window.PDFLib);
   if (_pdflib) return _pdflib;
-  _pdflib = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"; s.onload = () => ok(window.PDFLib); s.onerror = () => { _pdflib = null; no(new Error("No se pudo cargar el generador de PDF. Revisa tu conexión.")); }; document.head.appendChild(s); });
+  _pdflib = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/pdf-lib.min.js"; s.onload = () => ok(window.PDFLib); s.onerror = () => { _pdflib = null; no(new Error("No se pudo cargar el generador de PDF. Revisa tu conexión.")); }; document.head.appendChild(s); });
   return _pdflib;
 }
 const anioServicio = ym => { const [y, m] = ym.split("-").map(Number); return m >= 9 ? y + 1 : y; };
@@ -1735,8 +1736,8 @@ function cargarLeaflet() {
   if (window.L && window.L.map) return Promise.resolve(window.L);
   if (_lf) return _lf;
   _lf = new Promise((ok, no) => {
-    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(c);
-    const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; s.onload = () => ok(window.L); s.onerror = () => { _lf = null; no(new Error("No se pudo cargar el mapa. Revisa tu conexión.")); }; document.head.appendChild(s);
+    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "vendor/leaflet.css"; document.head.appendChild(c);
+    const s = document.createElement("script"); s.src = "vendor/leaflet.js"; s.onload = () => ok(window.L); s.onerror = () => { _lf = null; no(new Error("No se pudo cargar el mapa. Revisa tu conexión.")); }; document.head.appendChild(s);
   });
   return _lf;
 }
@@ -1827,7 +1828,7 @@ async function mapaGeneral(box, ts, ultima) {
   con.forEach((t, k) => {
     const est = colorTerr(ultima(t.id)); const col = modoColorT === "terr" ? PALETA_T[k % PALETA_T.length] : est;
     const pol = L.polygon((t.d.manzanas && t.d.manzanas.length ? t.d.manzanas : [t.d.area]).map(a => [a]), { color: col, weight: 3, fillColor: col, fillOpacity: .35 }).addTo(g);
-    pol.bindTooltip(`<i class="dot" style="background:${est}"></i>${t.d.numero ? t.d.numero + " · " : ""}${esc(t.d.nombre)}`, { permanent: true, direction: "center", className: "tlab" });
+    pol.bindTooltip(`<i class="dot" style="background:${est}"></i>${t.d.numero ? esc(t.d.numero) + " · " : ""}${esc(t.d.nombre)}`, { permanent: true, direction: "center", className: "tlab" });
     pol.on("click", () => fichaTerr(t));
     (t.d.calles || []).forEach(c => L.polyline(c, { color: "#FFD200", weight: 4, opacity: .9, interactive: false }).addTo(g));
     leyenda.push({ t, col, est });
@@ -1898,12 +1899,23 @@ async function pintaRespaldos() {
   const box = $("#respBox"); if (!box) return;
   let l = []; try { l = await rpc("cong_respaldos", {}); } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
   const fh = t => new Date(t).toLocaleString("es-CO", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
-  box.innerHTML = `<p class="note" style="margin:0 0 10px">Cada domingo de madrugada se guarda una copia de toda la información (sin los PIN). Se conservan las últimas 12.</p>
-    ${l.map(x => `<div class="pend"><span><b>${fh(x.creado)}</b><small>${x.tipo === "auto" ? "Automático" : x.tipo === "manual" ? "Hecho a mano" : "Inicial"} · ${x.kb} KB</small></span><button class="btn line sm" data-rb="${x.id}">⬇ Bajar</button></div>`).join("") || `<p class="note">Aún no hay respaldos.</p>`}
+  box.innerHTML = `<p class="note" style="margin:0 0 10px">Cada domingo de madrugada se guarda una copia de toda la información (sin los PIN). Se conservan las últimas 12. Además, cada semana sale una copia <b>cifrada</b> fuera de Supabase (GitHub), por si algún día se pierde la base.</p>
+    ${l.map(x => `<div class="pend"><span><b>${fh(x.creado)}</b><small>${x.tipo === "auto" ? "Automático" : x.tipo === "manual" ? "Hecho a mano" : "Inicial"} · ${x.kb} KB</small></span><button class="btn line sm" data-rb="${x.id}">${mi("bajar")} Bajar</button></div>`).join("") || `<p class="note">Aún no hay respaldos.</p>`}
     <button class="btn line" style="width:100%;margin-top:10px" id="respYa">Hacer un respaldo ahora</button>`;
   box.querySelectorAll("[data-rb]").forEach(b => b.onclick = async () => { try { const d = await rpc("cong_respaldo_bajar", { p_id: +b.dataset.rb });
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" })); a.download = `Respaldo CRABS ${String(d.fecha || "").slice(0, 10)}.json`; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 2000); } catch (e) { toast(e.message); } });
-  $("#respYa").onclick = async () => { try { await rpc("cong_respaldo_ahora", {}); toast("Respaldo hecho"); pintaRespaldos(); } catch (e) { toast(e.message); } };
+  box.querySelector("#respYa").onclick = async () => { try { await rpc("cong_respaldo_ahora", {}); toast("Respaldo hecho"); pintaRespaldos(); } catch (e) { toast(e.message); } };
+}
+async function pintaBitacora(todo) {
+  const box = $("#bitBox"); if (!box) return;
+  let l = []; try { l = await rpc("cong_bitacora", { p_limite: todo ? 500 : 60 }) || []; } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  const tono = x => /fallida|bloque|borrad|eliminad|Quit/i.test(x) ? "var(--bad)" : /PIN|Acceso|Privilegio|Configuración|Respaldo|sesion/i.test(x) ? "var(--wa)" : "var(--mu)";
+  box.innerHTML = `<p class="note" style="margin:0 0 10px">Quién entra y quién cambia accesos, permisos, PIN o borra información. Se guarda un año.</p>
+    <input id="bitQ" placeholder="Filtrar (nombre, acción…)" style="margin:0 0 8px">
+    <div id="bitL">${l.map(x => `<div class="pend bitr"><span style="min-width:0"><b style="color:${tono(x.x)}">${esc(x.x)}</b><small>${esc(x.a || "—")}${x.d ? " · " + esc(x.d) : ""}</small></span><small class="note" style="flex:none;text-align:right">${esc(x.t)}</small></div>`).join("") || `<p class="note">Todavía no hay movimientos.</p>`}</div>
+    ${!todo && l.length >= 60 ? `<button class="btn line" style="width:100%;margin-top:10px" id="bitMas">Ver más</button>` : ""}`;
+  box.querySelector("#bitQ").oninput = e => { const t = norm(e.target.value); box.querySelectorAll(".bitr").forEach(r => r.hidden = t && !norm(r.textContent).includes(t)); };
+  const m = box.querySelector("#bitMas"); if (m) m.onclick = () => pintaBitacora(true);
 }
 function vPermisos() {
   const P0 = PERM || PERM_BASE;
@@ -1936,7 +1948,7 @@ async function abrirMiEspacio() {
   $("#ctit").textContent = "Mi espacio"; $("#csub").textContent = "Cargando…";
   $("#cview").innerHTML = esqueleto();
   try { const d = await rpc("pub_data", {}); CG.me = { ...d.me, rol: "publicador" }; CG.personas = d.personas || []; CG.reg = d.reg || []; }
-  catch (e) { $("#cview").innerHTML = `<div class="card note" style="padding:20px">${esc(e.message)}</div><button class="btn line" style="width:100%;margin-top:12px" onclick="salir()">Salir</button>`; return; }
+  catch (e) { $("#cview").innerHTML = `<div class="card note" style="padding:20px">${esc(e.message)}</div><button class="btn line" style="width:100%;margin-top:12px" id="cErrSalir">Salir</button>`; $("#cErrSalir").onclick = () => salir(); return; }
   MIE.vista = null; vMiEspacio();
 }
 function misAsignaciones(desde, hasta) {

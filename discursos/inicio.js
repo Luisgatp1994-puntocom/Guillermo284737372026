@@ -1,0 +1,3 @@
+/* Se ejecuta antes de pintar: tema, tamaño de letra y modo navegador (iOS). */
+try{document.documentElement.dataset.theme=localStorage.getItem("dtb_tema")||"light";var zi=localStorage.getItem("dtb_zoom"),Z=[.88,.94,1,1.07,1.14,1.22,1.3,1.4,1.5,1.62][zi==null?2:+zi]||1;document.documentElement.style.setProperty("--z",Z);if(Z!==1)document.documentElement.classList.add("zm")}catch(e){document.documentElement.dataset.theme="light"}
+(function(){try{var st=window.navigator.standalone||matchMedia("(display-mode: standalone)").matches;var ios=/iPhone|iPad|iPod/.test(navigator.userAgent);if(ios&&!st)document.documentElement.classList.add("navegador")}catch(e){}})();

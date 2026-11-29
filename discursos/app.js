@@ -30,17 +30,37 @@ const ICO_E={sin:I.empty,asig:I.cal,porc:I.clock,conf:I.check,planb:I.alert,hech
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 
 /* ---------- Backend ---------- */
-let PIN=LS.get("dtb_pin"), DB={congs:[],hermanos:[],prog:[],log:[]}, rol=null, GRUPO={id:"",nombre:"Tierra Baja",hora:""}, ETIQ="";
+let PIN=LS.get("dtb_tok")||null, DB={congs:[],hermanos:[],prog:[],log:[]}, rol=null, GRUPO={id:"",nombre:"Tierra Baja",hora:""}, ETIQ="";
 async function rpc(fn,args){
   let r;try{r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_pin:PIN,...args})})}catch(e){throw new Error("No se pudo conectar con el servidor. Revisa tu internet o intenta en unos minutos.")}
   const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
-  if(!r.ok){if(r.status>=500||r.status===0)throw new Error("El servidor está despertando. Intenta de nuevo en unos minutos.");throw new Error((j&&j.message)||"No se pudo conectar. Revisa tu internet.")}
+  if(!r.ok){if(r.status>=500||r.status===0)throw new Error("El servidor está despertando. Intenta de nuevo en unos minutos.");const m=(j&&j.message)||"No se pudo conectar. Revisa tu internet.";if(/sesión venció/i.test(m)&&PIN){PIN=null;LS.del("dtb_tok");setTimeout(()=>sesionVencida(m),0)}throw new Error(m)}
   return j;
+}
+/* ---------- Sesión segura: el PIN solo se usa para entrar; luego se usa un token que vence ---------- */
+const agente=()=>{const u=navigator.userAgent||"";const so=/iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":"Otro";const nav=/Edg\//.test(u)?"Edge":/CriOS|Chrome\//.test(u)?"Chrome":/FxiOS|Firefox\//.test(u)?"Firefox":/Safari\//.test(u)?"Safari":"";const app=(window.navigator.standalone||matchMedia("(display-mode: standalone)").matches)?" · app":"";return `${so}${nav?" · "+nav:""}${app}`};
+async function rpcLibre(fn,body){let r;try{r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body||{})})}catch(e){throw new Error("No se pudo conectar con el servidor. Revisa tu internet.")}
+  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+  if(!r.ok){if(r.status>=500)throw new Error("El servidor está despertando. Intenta de nuevo en unos minutos.");throw new Error((j&&j.message)||"No se pudo conectar.")}
+  return j}
+const login=p=>rpcLibre("app_login",{p_pin:p,p_agente:agente()});
+function sesionVencida(m){rol=null;entrada="";document.querySelectorAll(".sheet-bg").forEach(b=>b.remove());pintaLogin(m)}
+function forzarPinFuerte(){
+  if(typeof hoja!=="function")return;
+  hoja(`<div class="shead"><h2>Cambia tu PIN</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+    <div class="note">Por seguridad, los administradores deben usar un PIN de <b>6 a 8 números</b>. El tuyo es más corto: cámbialo ahora. No uses fechas ni números seguidos (123456).</div>
+    <div><span class="flab">Nuevo PIN (6 a 8 números)</span><input id="np" inputmode="numeric" maxlength="8" autocomplete="off"></div>
+    <div><span class="flab">Repítelo</span><input id="np2" inputmode="numeric" maxlength="8" autocomplete="off"></div>
+    <button class="btn pri" id="ok">Guardar PIN</button>`,(bg,close)=>{
+    bg.querySelector("#ok").onclick=async()=>{const v=bg.querySelector("#np").value.trim(),v2=bg.querySelector("#np2").value.trim();
+      if(!/^[0-9]{6,8}$/.test(v)){toast("Usa de 6 a 8 números");return}if(v!==v2){toast("Los dos PIN no coinciden");return}
+      if(/^(\d)\1+$/.test(v)||"0123456789".includes(v)||"9876543210".includes(v)){toast("Ese PIN es muy fácil de adivinar");return}
+      try{await rpc("app_cambiar_pin",{p_tipo:"mio",p_nuevo:v});close();toast("PIN actualizado")}catch(e){toast(e.message)}}});
 }
 async function cargar(){
   const d=await rpc("app_data",{});
   rol=d.rol;GRUPO=d.grupo||GRUPO;ETIQ=d.etiqueta||"";SUPER=!!d.super;PERM=d.permisos||null;
-  if(d.pid){LS.set("dtb_uid",String(d.pid));LS.set("dtb_unom",ETIQ);if(PIN&&!/#/.test(PIN)){PIN=d.pid+"#"+PIN;LS.set("dtb_pin",PIN)}}
+  if(d.pid){LS.set("dtb_uid",String(d.pid));LS.set("dtb_unom",ETIQ)}
   DB={congs:d.congs||[],hermanos:(d.hermanos||[]).map(h=>({...h,bos:h.bos||[]})),prog:d.prog||[],log:d.log||[]};
   HOY=hoyBogota();
 }
@@ -84,7 +104,7 @@ let entrada="", USUARIOS=null, SUPER=false, PERM=null;
 const PERM_BASE={admin:["disc","reu","pred","inf","rec","pub"],consulta:["disc","reu","pred","rec"],publicador:[]};
 const puede=id=>SUPER||((PERM&&PERM[rol])||PERM_BASE[rol]||[]).includes(id)&&(rol==="admin"||id!=="inf");
 const yo=()=>{const id=LS.get("dtb_uid");return id?{id,n:LS.get("dtb_unom")||""}:null};
-async function cargarUsuarios(){if(USUARIOS)return USUARIOS;const r=await fetch(SB_URL+"/rest/v1/rpc/login_usuarios",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw new Error("El servidor está despertando… intenta en un minuto");const j=await r.json();USUARIOS=Array.isArray(j)?j:[];return USUARIOS}
+let BUSQ=0;
 function pintaLogin(msg){
   $("#login").hidden=false;$("#app").hidden=true;$("#hub").hidden=true;if($("#cong"))$("#cong").hidden=true;
   const u=yo();
@@ -100,11 +120,12 @@ function pintaLogin(msg){
 async function pintaBuscador(msg){
   $("#lerr").textContent=msg||"";
   const q=$("#lq"),L=$("#llist");
-  L.innerHTML=`<div class="note" style="padding:14px;text-align:center">Cargando…</div>`;
-  let us=[];try{us=await cargarUsuarios()}catch(e){L.innerHTML=`<div class="err" style="padding:14px">${esc(e.message)}</div>`;return}
-  const pinta=()=>{const t=norm(q.value.trim());if(t.length<2){L.innerHTML=`<div class="note" style="padding:14px;text-align:center">Escribe al menos 2 letras de tu nombre</div>`;return}const f=us.filter(x=>norm(x.n).split(" ").some(w=>w.startsWith(t))||norm(x.n).includes(t));
-    L.innerHTML=f.length?f.slice(0,60).map(x=>`<button class="lu" data-id="${x.id}" data-n="${esc(x.n)}"><span class="av">${esc(ini(x.n))}</span>${esc(x.n)}</button>`).join(""):`<div class="note" style="padding:14px;text-align:center">No encuentro ese nombre. Pídele a un anciano que te cree el acceso.</div>`;
-    L.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{LS.set("dtb_uid",b.dataset.id);LS.set("dtb_unom",b.dataset.n);entrada="";pintaLogin()})};
+  let tm=null;
+  const pinta=()=>{const t=norm(q.value.trim());clearTimeout(tm);if(t.length<3){L.innerHTML=`<div class="note" style="padding:14px;text-align:center">Escribe al menos 3 letras de tu nombre</div>`;return}
+    L.innerHTML=`<div class="note" style="padding:14px;text-align:center">Buscando…</div>`;const n=++BUSQ;
+    tm=setTimeout(async()=>{let f=[];try{f=await rpcLibre("login_buscar",{p_q:t})||[]}catch(e){if(n===BUSQ)L.innerHTML=`<div class="err" style="padding:14px">${esc(e.message)}</div>`;return}if(n!==BUSQ)return;
+    L.innerHTML=f.length?f.map(x=>`<button class="lu" data-id="${x.id}" data-n="${esc(x.n)}"><span class="av">${esc(ini(x.n))}</span>${esc(x.n)}</button>`).join(""):`<div class="note" style="padding:14px;text-align:center">No encuentro ese nombre. Pídele a un anciano que te cree el acceso.</div>`;
+    L.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{LS.set("dtb_uid",b.dataset.id);LS.set("dtb_unom",b.dataset.n);entrada="";pintaLogin()})},250)};
   q.oninput=pinta;pinta();
 }
 async function tecla(k){
@@ -116,11 +137,16 @@ document.addEventListener("keydown",e=>{if(!$("#login").hidden&&!$("#lpin").hidd
 async function intentar(){
   if(entrada.length<4)return pintaLogin("El PIN tiene mínimo 4 números");
   const u=yo();if(!u)return pintaLogin();
-  PIN=u.id+"#"+entrada;$("#err").textContent="Verificando…";
-  try{await cargar();LS.set("dtb_pin",PIN);entrada="";iniciar()}
-  catch(e){PIN=null;entrada="";pintaLogin(e.message);const d=$("#dots");d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake");try{navigator.vibrate&&navigator.vibrate(180)}catch(_){}}
+  $("#err").textContent="Verificando…";
+  const sacude=m=>{PIN=null;entrada="";pintaLogin(m);const d=$("#dots");if(d){d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake")}try{navigator.vibrate&&navigator.vibrate(180)}catch(_){}};
+  let j;try{j=await login(u.id+"#"+entrada)}catch(e){return sacude(e.message)}
+  if(!j||!j.ok)return sacude((j&&j.msg)||"PIN incorrecto");
+  PIN=j.token;LS.set("dtb_tok",PIN);LS.del("dtb_pin");
+  try{await cargar();entrada="";iniciar();if(j.debil)setTimeout(forzarPinFuerte,700)}
+  catch(e){LS.del("dtb_tok");sacude(e.message)}
 }
-function salir(){LS.del("dtb_pin");PIN=null;rol=null;entrada="";USUARIOS=null;pintaLogin()}
+function salir(){const t=PIN;if(t&&/^t_/.test(t)){try{fetch(`${SB_URL}/rest/v1/rpc/app_logout`,{method:"POST",keepalive:true,headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_pin:t})}).catch(()=>{})}catch(e){}}
+  LS.del("dtb_tok");LS.del("dtb_pin");PIN=null;rol=null;entrada="";USUARIOS=null;pintaLogin()}
 
 /* ---------- App ---------- */
 let vista="cal",filtroE=null;
@@ -193,9 +219,11 @@ function abrirApariencia(){
     <div class="flab" style="margin-top:18px">Tamaño de la letra</div>
     <div class="jwsz"><span class="a1">A</span><span class="a2">A</span><div class="jwtr"><div class="jwtk">${ZOOMS.map(()=>"<i></i>").join("")}</div><input type="range" min="0" max="${ZOOMS.length-1}" step="1" value="${zi}" aria-label="Tamaño de la letra"></div></div>
     <p class="jwprev">Así se verá el texto en toda la app.</p>
-    <button class="btn line" id="zReset" style="width:100%;margin-top:6px">Volver al tamaño normal</button></div>`;
+    <button class="btn line" id="zReset" style="width:100%;margin-top:6px">Volver al tamaño normal</button>
+    ${PIN?`<div class="flab" style="margin-top:20px">Seguridad</div><p class="note" style="margin:0 0 8px">Si perdiste un celular o entraste en uno ajeno, cierra la sesión allá. Aquí sigues dentro.</p><button class="btn line" id="segOtros" style="width:100%">Cerrar sesión en mis otros dispositivos</button>`:""}</div>`;
   document.body.appendChild(bg);
   const close=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)close()};bg.querySelector("[data-close]").onclick=close;
+  const so=bg.querySelector("#segOtros");if(so)so.onclick=async()=>{try{const n=await rpc("cong_sesiones_cerrar",{});toast(n?`Listo: se cerraron ${n} ${n===1?"sesión":"sesiones"}`:"No tenías otras sesiones abiertas")}catch(e){toast(e.message)}};
   const marca=()=>bg.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===(r.dataset.theme||"light")));marca();
   bg.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{r.dataset.theme=b.dataset.t;LS.set("dtb_tema",b.dataset.t);marca()});
   const rg=bg.querySelector("input[type=range]");rg.oninput=()=>ponerZoom(+rg.value);
@@ -573,7 +601,7 @@ function vHer(){
     h+=`<div class="card person" ${esAdmin()?`data-eh="${x.id}" style="cursor:pointer"`:""}><span class="av ${tono(x.id)}">${esc(ini(x.nombre))}</span><div style="min-width:0">
       <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.nombre)}</b>${n?`<span class="pill t-info">${n} próximo${n===1?"":"s"}</span>`:""}</div>
       <div class="note">${esc(cname(x.cong))}${x.tel?" · "+esc(x.tel):""}</div><div class="note ${infoOrador(x.id,HOY).nivel==="warn"?"wtxt":""}">${infoOrador(x.id,HOY).txt}</div>
-      ${x.tel?(esUsuario(x.tel)?`<button class="wabtn" data-user="${esc(x.tel)}" aria-label="Copiar usuario de WhatsApp">${I.wa}</button>`:`<a class="wabtn" target="_blank" rel="noopener" href="${linkWa(x.tel)}" onclick="event.stopPropagation()">${I.wa}</a>`):""}<div class="chips">${x.bos.slice().sort((a,b)=>a-b).map(b=>`<span class="cn" title="${esc(tit(b))}">#${b}</span>`).join("")||'<span class="note">Sin bosquejos registrados</span>'}</div></div></div>`});
+      ${x.tel?(esUsuario(x.tel)?`<button class="wabtn" data-user="${esc(x.tel)}" aria-label="Copiar usuario de WhatsApp">${I.wa}</button>`:`<a class="wabtn" target="_blank" rel="noopener" href="${linkWa(x.tel)}" data-stop>${I.wa}</a>`):""}<div class="chips">${x.bos.slice().sort((a,b)=>a-b).map(b=>`<span class="cn" title="${esc(tit(b))}">#${b}</span>`).join("")||'<span class="note">Sin bosquejos registrados</span>'}</div></div></div>`});
   h+=`</div>`;
   if(esAdmin())h+=`<div class="row" style="margin-top:12px"><button class="btn pri" id="a1">+ Orador</button><button class="btn line" id="a2">${I.paste} Pegar varios</button></div>`;
   $("#view").innerHTML=h;
@@ -611,16 +639,18 @@ function vAvisos(){
     <div><span class="flab">Nuevo PIN (${tipo==="consulta"?"4":"6"} a 8 números)</span><input id="np" inputmode="numeric" maxlength="8" autocomplete="off"></div>
     <button class="btn pri" id="ok">Guardar PIN</button>`,(bg)=>{
       bg.querySelector("#ok").onclick=async()=>{const v=bg.querySelector("#np").value.trim();if(!(tipo==="consulta"?/^[0-9]{4,8}$/:/^[0-9]{6,8}$/).test(v)){toast(tipo==="consulta"?"Usa de 4 a 8 números":"Usa de 6 a 8 números");return}
-        try{await rpc("app_cambiar_pin",{p_tipo:tipo,p_nuevo:v});if(tipo==="admin"){PIN=(LS.get("dtb_uid")||"")+"#"+v;LS.set("dtb_pin",PIN)}bg.remove();toast("PIN actualizado")}catch(e){toast(e.message)}}});
+        try{await rpc("app_cambiar_pin",{p_tipo:tipo,p_nuevo:v});bg.remove();toast("PIN actualizado")}catch(e){toast(e.message)}}});
   if($("#pc")){$("#pc").onclick=()=>cambiar("consulta");$("#pa").onclick=()=>cambiar("admin")}
 }
 
 /* ---------- Arranque y refresco ---------- */
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-stop]"))e.stopPropagation()},true);
 async function refrescar(){if(!PIN||$("#app").hidden||document.querySelector(".sheet-bg"))return;try{await cargar();render()}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refrescar()});
 setInterval(refrescar,60000);
 (async()=>{
   if(document.readyState==="loading")await new Promise(r=>document.addEventListener("DOMContentLoaded",r));
-  if(PIN){try{await cargar();iniciar();return}catch(e){LS.del("dtb_pin");PIN=null}}
+  if(!PIN){const v=LS.get("dtb_pin");if(v){LS.del("dtb_pin");try{const j=await login(/#/.test(v)?v:v);if(j&&j.ok){PIN=j.token;LS.set("dtb_tok",PIN)}}catch(e){}}}
+  if(PIN){try{await cargar();iniciar();return}catch(e){if(/sesión venció|PIN incorrecto|Tu sesión/i.test(e.message)||!PIN){LS.del("dtb_tok");PIN=null;return pintaLogin(e.message)}return pintaLogin(e.message)}}
   pintaLogin();
 })();

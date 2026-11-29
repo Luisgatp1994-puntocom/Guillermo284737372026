@@ -1,0 +1,32 @@
+name: Respaldo semanal cifrado de CRABS
+# Copia de seguridad FUERA de Supabase. El archivo sale cifrado (AES-256) desde la base;
+# solo se abre con la clave de respaldo que guarda Luis. Se conserva 90 días por copia.
+on:
+  schedule:
+    - cron: "23 9 * * 0"   # domingos 4:23 a. m. hora Colombia
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/respaldo-crabs.yml"]
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pedir respaldo cifrado a Supabase
+        run: |
+          KEY="sb_publishable_s77cAYroy7Q5XSZsvslQCQ_vHEAmk12"
+          F="crabs-$(date -u +%Y-%m-%d).json.asc"
+          for i in 1 2 3; do
+            curl -s -X POST "https://pswgldarwsdgznxyegov.supabase.co/rest/v1/rpc/respaldo_externo" \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}' -o r.json
+            python3 -c "import json,sys;d=json.load(open('r.json'));assert isinstance(d,str) and d.startswith('-----BEGIN PGP MESSAGE-----'),d;open(sys.argv[1],'w').write(d)" "$F" && break
+            cat r.json; sleep 30
+          done
+          test -s "$F"
+          echo "ARCHIVO=$F" >> $GITHUB_ENV
+          ls -la "$F"
+      - name: Guardar copia
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 90

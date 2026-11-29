@@ -1,0 +1,57 @@
+/* plus-jakarta-sans-latin-ext-500-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(./pj-ext-500.woff2) format('woff2');
+}/* plus-jakarta-sans-latin-500-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(./pj-500.woff2) format('woff2');
+}/* plus-jakarta-sans-latin-ext-600-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(./pj-ext-600.woff2) format('woff2');
+}/* plus-jakarta-sans-latin-600-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(./pj-600.woff2) format('woff2');
+}/* plus-jakarta-sans-latin-ext-700-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(./pj-ext-700.woff2) format('woff2');
+}/* plus-jakarta-sans-latin-700-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(./pj-700.woff2) format('woff2');
+}/* plus-jakarta-sans-latin-ext-800-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url(./pj-ext-800.woff2) format('woff2');
+}/* plus-jakarta-sans-latin-800-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url(./pj-800.woff2) format('woff2');
+}

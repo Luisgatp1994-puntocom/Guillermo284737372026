@@ -1,0 +1,7 @@
+{
+  "name": "crabs",
+  "private": true,
+  "description": "CRABS · Congregación Tierra Baja",
+  "scripts": { "build": "node build.js" },
+  "devDependencies": { "esbuild": "0.24.0" }
+}
