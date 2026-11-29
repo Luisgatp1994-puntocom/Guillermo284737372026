@@ -1,6 +1,6 @@
 name: Respaldo semanal cifrado de CRABS
 # Copia de seguridad FUERA de Supabase. El archivo sale cifrado (AES-256) desde la base;
-# solo se abre con la clave de respaldo que guarda Luis. Se conserva 90 días por copia.
+# solo se abre con la clave de respaldo que guarda Luis. Se conserva 90 días por copia (ver RESPALDO.md).
 on:
   schedule:
     - cron: "23 9 * * 0"   # domingos 4:23 a. m. hora Colombia
