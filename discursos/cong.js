@@ -30,7 +30,7 @@ const corto = f => { const F = fd(f); return F.d + " " + F.m.slice(0, 3); };
 
 /* ---------- Datos ---------- */
 async function cCargar(mods) {
-  const d = await rpc("cong_data", { p_modulos: mods || ["pred_salida","territorio","terr_visita","vmc","acomod","aseo","informe","evento","recordatorio","pred_nota","asist"] });
+  const d = await rpc("cong_data", { p_modulos: mods || ["pred_salida","territorio","terr_visita","vmc","acomod","aseo","informe","evento","recordatorio","pred_nota","asist","anuncio"] });
   CG.me = d.me; CG.personas = d.personas || []; CG.reg = d.reg || [];
 }
 async function cGuardar(m, clave, id, datos, aviso) {
@@ -165,7 +165,7 @@ const SEC = {
   pred: { titulo: "Predicación", sub: "Salidas y territorios", tabs: [["horario", "Horario"], ["terr", "Territorios"], ["stats", "Estadísticas"]] },
   reu: { titulo: "Reuniones", sub: "Programa y asignaciones", tabs: [["vmc", "Vida y Ministerio"], ["acomod", "Acomodadores"], ["asist", "Asistencia"]] },
   inf: { titulo: "Informes", sub: "Informe mensual por grupo", tabs: [] },
-  rec: { titulo: "Recordatorios", sub: "Aseo, hospitalidad y eventos", tabs: [["aseo", "Aseo y hospitalidad"], ["eventos", "Eventos"]] },
+  rec: { titulo: "Recordatorios", sub: "Aseo, hospitalidad y eventos", tabs: [["aseo", "Aseo"], ["eventos", "Eventos"], ["anun", "Anuncios"]] },
   avi: { titulo: "Notificaciones", sub: "Cambios de toda la congregación", tabs: [] }
 };
 async function abrirCong(sec) {
@@ -635,7 +635,7 @@ async function pintarHubExtra(sabPend) {
   if (puede("disc")) c.push([sabPend || 0, "Sábados por cerrar", "var(--accent)", "disc"]);
   cnt.innerHTML = ""; void (c.length && `<div class="hcnt" style="grid-template-columns:repeat(${c.length},1fr)">${c.map(([n, t, col, s]) => `<button data-hs="${s}"><b style="color:${col}">${n}</b><small>${t}</small></button>`).join("")}</div>` );
   const bd = (id, n, cl) => { const e = $("#bd-" + id); if (e) { e.hidden = !n; e.textContent = n > 99 ? "99+" : n; e.className = "bd " + cl; } };
-  bd("reu", semSin, "r"); bd("inf", verInf ? faltan : 0, "n"); bd("disc", sabPend || 0, "n");
+  bd("reu", semSin, "r"); bd("inf", verInf ? faltan : 0, "n"); bd("disc", sabPend || 0, "n"); bd("rec", anunNuevos(), "r");
   // ---- Lo que viene: mis asignaciones + cuenta regresiva de eventos
   const nx = $("#hubnext");
   if (nx) {
@@ -1358,6 +1358,7 @@ function configAseo() { const r = R("aseo").find(x => x.k === "config"); return 
 function grupoSemana(lunes) { const c = configAseo(); const inicio = c ? c.d.inicio : lunesDe(HOY); const n = Math.round(dias(inicio, lunes) / 7); const i = ((n % 6) + 6) % 6; return ORDEN_ASEO[(i + (c ? +c.d.offset || 0 : 0)) % 6]; }
 function vRec() {
   if (CG.tab === "eventos") return vEventos();
+  if (CG.tab === "anun") return vAnuncios();
   const c = configAseo(); const l0 = lunesDe(HOY);
   let h = tabs(SEC.rec.tabs) + `<p class="note" style="margin:6px 4px 12px">Cada semana un grupo hace el <b>aseo del Salón</b> y la <b>hospitalidad</b>. Rotan los 6 grupos: 1, 2 y 3 de las 4:00 PM y luego 1, 2 y 3 de las 6:15 PM.</p><div class="list">`;
   for (let i = 0; i < 10; i++) { const l = sumDias(l0, 7 * i); const [hor, g] = grupoSemana(l); const enc = CG.personas.find(p => p.horario === hor && p.grupo === g && p.encargado === "encargado");
@@ -1385,10 +1386,89 @@ function vRec() {
     hojaImprimible(ws, false); await descargar(wb, "Aseo y hospitalidad.xlsx");
   });
 }
+const EV_TIPOS = [["regional", "Asamblea regional", "🏟️"], ["circuito", "Asamblea de circuito", "🏢"], ["conme", "Conmemoración", "🍷"], ["campana", "Campaña", "📣"], ["especial", "Programa especial", "🗓️"], ["discurso", "Discurso especial", "🎤"], ["visita", "Visita del superintendente", "👤"], ["mant", "Mantenimiento o aseo general", "🛠️"], ["otro", "Otro", "📌"]];
+function tipoEvento(e) { const d = e.d || {}; if (d.tipo) return d.tipo; const t = (d.titulo || "").toLowerCase();
+  return /campa/.test(t) ? "campana" : /regional|felices/.test(t) ? "regional" : /circuito/.test(t) && /asamblea/.test(t) ? "circuito" : /superintendente|visita/.test(t) ? "visita" : /conmemor/.test(t) && /discurso/.test(t) ? "discurso" : /conmemor/.test(t) ? "conme" : /discurso/.test(t) ? "discurso" : /programa|especial/.test(t) ? "especial" : /mantenim|vigilancia|aseo/.test(t) ? "mant" : "otro"; }
+const icoEvento = e => (EV_TIPOS.find(x => x[0] === tipoEvento(e)) || EV_TIPOS[8])[2];
+function rangoEvento(e) { const a = e.k, b = e.d.hasta && e.d.hasta !== e.k ? e.d.hasta : null; const F = f => { const [y, m, d] = f.split("-").map(Number); return { y, m, d }; };
+  const x = F(a); if (!b) return `${DIAS[isoDia(a)].toLowerCase()}, ${x.d} de ${MES[x.m - 1]} de ${x.y}${e.d.hora ? " " + e.d.hora : ""}`;
+  const z = F(b); return x.m === z.m && x.y === z.y ? `${x.d}-${z.d} de ${MES[x.m - 1]} de ${x.y}` : `${x.d} de ${MES[x.m - 1]}${x.y !== z.y ? " de " + x.y : ""}-${z.d} de ${MES[z.m - 1]} de ${z.y}`; }
+function listaEventos(evs) { return evs.map(e => `<button class="card evrow" data-eid="${e.id}"><span class="evi">${icoEvento(e)}</span><span class="evt"><b>${esc(e.d.titulo)}</b><small>${rangoEvento(e)}</small>${e.d.notas ? `<small class="note">${esc(e.d.notas)}</small>` : ""}</span>${e.k >= HOY ? `<span class="pill t-acc">${dias(HOY, e.k) === 0 ? "Hoy" : dias(HOY, e.k) === 1 ? "Mañana" : dias(HOY, e.k) < 60 ? `En ${dias(HOY, e.k)} días` : `En ${Math.round(dias(HOY, e.k) / 30)} meses`}</span>` : (e.d.hasta || e.k) >= HOY ? `<span class="pill t-ok">En curso</span>` : ""}</button>`).join(""); }
+/* ================= TABLERO DE ANUNCIOS ================= */
+const vistosKey = () => "dtb_vistos_" + (LS.get("dtb_uid") || "x");
+const vistos = () => { try { return new Set(JSON.parse(LS.get(vistosKey()) || "[]")); } catch (e) { return new Set(); } };
+const marcarVisto = id => { const v = vistos(); v.add(id); LS.set(vistosKey(), JSON.stringify([...v].slice(-300))); };
+const anunciosVigentes = () => R("anuncio").filter(a => !a.d.hasta || a.d.hasta >= HOY).sort((a, b) => (b.d.fecha || b.k) < (a.d.fecha || a.k) ? -1 : 1);
+const anunNuevos = () => { const v = vistos(); return anunciosVigentes().filter(a => !v.has(a.id)).length; };
+function htmlAnuncios(admin) {
+  const l = anunciosVigentes(), v = vistos();
+  const grupo = t => l.filter(a => (a.d.tipo || "anuncio") === t);
+  const fila = a => `<button class="card evrow" data-an="${a.id}"><span class="evi">${a.d.tipo === "doc" ? "📄" : "📢"}</span><span class="evt"><b>${esc(a.d.titulo)}</b><small>${corto(a.d.fecha || a.k)}${a.d.arch ? ` · ${a.d.arch.tipo === "application/pdf" ? "PDF" : "Imagen"} adjunto` : ""}</small>${a.d.texto ? `<small class="note clamp2">${esc(a.d.texto)}</small>` : ""}</span>${v.has(a.id) ? "" : `<span class="pill t-bad">Nuevo</span>`}</button>`;
+  const an = grupo("anuncio"), dc = grupo("doc");
+  let h = `<div class="label">📢 Anuncios <span class="pill ${an.some(a => !v.has(a.id)) ? "t-bad" : "t-idle"}">${an.length}</span></div><div class="list">${an.map(fila).join("") || vacio("Sin anuncios por ahora.")}</div>
+    <div class="label">📄 Documentos y cartas <span class="pill ${dc.some(a => !v.has(a.id)) ? "t-bad" : "t-idle"}">${dc.length}</span></div><div class="list">${dc.map(fila).join("") || vacio("Sin documentos ni cartas.")}</div>`;
+  if (admin) { h += `<button class="btn pri" style="width:100%;margin-top:12px" id="nuevoAn">+ Publicar anuncio o carta</button>`;
+    const viejos = R("anuncio").filter(a => a.d.hasta && a.d.hasta < HOY); if (viejos.length) h += `<details class="mas"><summary>Ver ${viejos.length} vencidos</summary><div class="list" style="margin-top:8px">${viejos.map(fila).join("")}</div></details>`; }
+  return h;
+}
+function bindAnuncios(rehacer) {
+  document.querySelectorAll("[data-an]").forEach(b => b.onclick = () => verAnuncio(R("anuncio").find(a => a.id === b.dataset.an), rehacer));
+  const n = $("#nuevoAn"); if (n) n.onclick = () => fichaAnuncio(null, rehacer);
+}
+function vAnuncios() { $("#cview").innerHTML = tabs(SEC.rec.tabs) + htmlAnuncios(cAdmin()); bindTabs(); bindAnuncios(vAnuncios); }
+async function verAnuncio(a, rehacer) {
+  if (!a) return; marcarVisto(a.id); const d = a.d;
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet" role="dialog"><div class="grab"></div><div class="shead"><h2>${d.tipo === "doc" ? "📄" : "📢"} ${esc(d.titulo)}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+    <p class="note" style="margin:0 2px 10px">Publicado el ${corto(d.fecha || a.k)}${d.autor ? " por " + esc(d.autor) : ""}${d.hasta ? ` · visible hasta el ${corto(d.hasta)}` : ""}</p>
+    ${d.texto ? `<div class="card spad" style="white-space:pre-line;font-size:15px;line-height:1.5;margin-bottom:12px">${esc(d.texto)}</div>` : ""}
+    <div id="anArch">${d.arch ? `<p class="note" style="text-align:center;padding:14px">Cargando adjunto…</p>` : ""}</div>
+    ${cAdmin() && !(CG.me && CG.me.rol === "publicador") ? `<div class="row" style="margin-top:10px"><button class="btn line" id="anEd">Editar</button><button class="btn bad" id="anDel">Borrar</button></div>` : ""}</div>`;
+  document.body.appendChild(bg);
+  const close = () => { bg.remove(); rehacer && rehacer(); }; bg.onclick = e => { if (e.target === bg) close(); }; bg.querySelector("[data-close]").onclick = close;
+  const ed = bg.querySelector("#anEd"); if (ed) ed.onclick = () => { bg.remove(); fichaAnuncio(a, rehacer); };
+  const del = bg.querySelector("#anDel"); if (del) del.onclick = async () => { if (!confirm("¿Borrar este anuncio?")) return; await cBorrar(a.id, `Se borró el anuncio ${d.titulo}`); bg.remove(); rehacer && rehacer(); };
+  if (d.arch) { try { const f = await rpc("cong_archivo", { p_clave: a.id }); const box = bg.querySelector("#anArch"); if (!f || !f.data) { box.innerHTML = `<p class="note">No se encontró el adjunto.</p>`; return; }
+      const blob = await (await fetch(f.data)).blob(); const url = URL.createObjectURL(blob);
+      box.innerHTML = (f.tipo || "").startsWith("image/") ? `<img src="${url}" alt="" style="width:100%;border-radius:16px;box-shadow:var(--shadow);margin-bottom:10px">` : `<div class="card spad" style="text-align:center;margin-bottom:10px">📄 <b>${esc(f.nombre || "Documento.pdf")}</b></div>`;
+      box.insertAdjacentHTML("beforeend", `<div class="row"><button class="btn ok" id="anVer">${(f.tipo || "").startsWith("image/") ? "Ver en grande" : "Abrir documento"}</button><button class="btn line" id="anSh">📤 Compartir</button></div>`);
+      bg.querySelector("#anVer").onclick = () => window.open(url, "_blank");
+      bg.querySelector("#anSh").onclick = () => entregar(new File([blob], f.nombre || "documento", { type: blob.type }), f.nombre || "documento", "Listo", `${d.titulo}${d.texto ? "\n" + d.texto : ""}`);
+    } catch (e) { bg.querySelector("#anArch").innerHTML = `<p class="note">${esc(e.message)}</p>`; } }
+}
+function fichaAnuncio(a, rehacer) {
+  const d = a ? a.d : { tipo: "anuncio", titulo: "", texto: "", hasta: "" }; let archivo = null;
+  hoja(`<div class="shead"><h2>${a ? "Editar" : "Publicar"}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+    <div class="segT" style="margin-bottom:12px"><button data-tp="anuncio" class="${d.tipo !== "doc" ? "on" : ""}">📢 Anuncio</button><button data-tp="doc" class="${d.tipo === "doc" ? "on" : ""}">📄 Documento o carta</button></div>
+    ${campo("Título", inp("anT", d.titulo, "Ej.: Limpieza general del Salón"))}
+    ${campo("Mensaje", `<textarea id="anX" rows="4" placeholder="Lo que deben saber los hermanos">${esc(d.texto || "")}</textarea>`)}
+    ${campo("Adjunto (foto o PDF, opcional)", `<input type="file" id="anF" accept="image/*,application/pdf"><small class="note" id="anFi">${d.arch ? "Ya tiene: " + esc(d.arch.nombre) + " (si subes otro, se reemplaza)" : "Máximo 4 MB"}</small>`)}
+    ${campo("Visible hasta (opcional)", `<input type="date" id="anH" value="${esc(d.hasta || "")}">`)}
+    <button class="btn pri" id="anOk">${a ? "Guardar cambios" : "Publicar para todos"}</button>`, (bg, close) => {
+    let tp = d.tipo === "doc" ? "doc" : "anuncio";
+    bg.querySelectorAll("[data-tp]").forEach(b => b.onclick = () => { tp = b.dataset.tp; bg.querySelectorAll("[data-tp]").forEach(x => x.classList.toggle("on", x === b)); });
+    bg.querySelector("#anF").onchange = async e => { const f = e.target.files[0]; if (!f) return; const info = bg.querySelector("#anFi");
+      try { if (f.type.startsWith("image/")) { archivo = { nombre: f.name.replace(/\.\w+$/, "") + ".jpg", tipo: "image/jpeg", data: await comprimir(f, 1800, .8) }; }
+        else if (f.type === "application/pdf") { if (f.size > 4 * 1024 * 1024) { info.textContent = "El PDF pesa más de 4 MB. Escoge uno más liviano."; archivo = null; return; }
+          archivo = { nombre: f.name, tipo: "application/pdf", data: await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); }) }; }
+        else { info.textContent = "Solo fotos o PDF."; return; }
+        info.textContent = `✓ ${archivo.nombre} (${Math.round(archivo.data.length * .75 / 1024)} KB)`; if (tp === "anuncio" && archivo.tipo === "application/pdf") bg.querySelector('[data-tp="doc"]').click();
+      } catch (er) { info.textContent = "No se pudo leer el archivo."; } };
+    bg.querySelector("#anOk").onclick = async () => {
+      const nd = { tipo: tp, titulo: val(bg, "anT"), texto: bg.querySelector("#anX").value.trim(), hasta: val(bg, "anH"), fecha: d.fecha || HOY, autor: (CG.me && CG.me.nombre) || "", arch: archivo ? { nombre: archivo.nombre, tipo: archivo.tipo } : (d.arch || null) };
+      if (!nd.titulo) { toast("Escribe el título"); return; }
+      const b = bg.querySelector("#anOk"); b.disabled = true; b.textContent = "Publicando…";
+      try { const id = await rpc("cong_reg_guardar", { p_modulo: "anuncio", p_clave: nd.fecha, p_id: a ? a.id : null, p_d: nd, p_aviso: a ? null : `${tp === "doc" ? "Nueva carta o documento" : "Nuevo anuncio"}: ${nd.titulo}` });
+        if (archivo) await rpc("cong_reg_guardar", { p_modulo: "anuncio_arch", p_clave: id, p_id: null, p_d: archivo, p_aviso: null });
+        await cCargar(); close(); toast(a ? "Anuncio actualizado" : "Publicado para todos"); rehacer && rehacer();
+      } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Publicar para todos"; }
+    };
+  });
+}
 function vEventos() {
   const ev = R("evento").sort((a, b) => a.k < b.k ? -1 : 1);
   const fut = ev.filter(e => (e.d.hasta || e.k) >= HOY), pas = ev.filter(e => (e.d.hasta || e.k) < HOY);
-  const fila = e => `<button class="card srow" data-eid="${e.id}"><span class="dpill" style="background:var(--warn-soft);color:var(--warn)">${corto(e.k)}</span><div style="flex:1;min-width:0;text-align:left"><b>${esc(e.d.titulo)}</b><div class="note">${e.d.hasta && e.d.hasta !== e.k ? "Hasta " + corto(e.d.hasta) + " · " : ""}${esc(e.d.notas || "")} ${(e.k >= HOY) ? "· en " + dias(HOY, e.k) + " días" : ""}</div></div></button>`;
+  const fila = e => listaEventos([e]); const _v = e => `<button class="card srow" data-eid="${e.id}"><span class="dpill" style="background:var(--warn-soft);color:var(--warn)">${corto(e.k)}</span><div style="flex:1;min-width:0;text-align:left"><b>${esc(e.d.titulo)}</b><div class="note">${e.d.hasta && e.d.hasta !== e.k ? "Hasta " + corto(e.d.hasta) + " · " : ""}${esc(e.d.notas || "")} ${(e.k >= HOY) ? "· en " + dias(HOY, e.k) + " días" : ""}</div></div></button>`;
   let h = tabs(SEC.rec.tabs) + `<div class="label">Próximos</div><div class="list">${fut.length ? fut.map(fila).join("") : vacio("Sin eventos próximos. Agrega asambleas, visita del superintendente o la Conmemoración.")}</div>`;
   if (pas.length) h += `<div class="label">Anteriores</div><div class="list">${pas.slice(-5).reverse().map(fila).join("")}</div>`;
   if (cAdmin()) h += `<button class="btn pri" style="width:100%;margin-top:12px" id="nuevoE">+ Evento</button>`;
@@ -1400,12 +1480,13 @@ function fichaEvento(e) {
   if (!cAdmin()) return;
   const d = e ? e.d : { titulo: "Visita del superintendente de circuito", hasta: "", notas: "" };
   hoja(`<div class="shead"><h2>${e ? "Editar evento" : "Nuevo evento"}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>
+    ${campo("Tipo", `<select id="eTp">${EV_TIPOS.map(([k, n, i]) => `<option value="${k}" ${tipoEvento({ d }) === k ? "selected" : ""}>${i} ${n}</option>`).join("")}</select>`)}
     ${campo("Evento", `<input id="eT" list="eLista" value="${esc(d.titulo)}"><datalist id="eLista"><option>Visita del superintendente de circuito</option><option>Asamblea regional</option><option>Asamblea de circuito</option><option>Conmemoración</option><option>Campaña especial</option></datalist>`)}
     <div class="grid2">${campo("Desde", `<input id="eD" type="date" value="${e ? e.k : HOY}">`)}${campo("Hasta", `<input id="eH" type="date" value="${esc(d.hasta || "")}">`)}</div>
-    ${campo("Notas", inp("eN", d.notas, "Lugar, horario, qué cambia"))}
+    ${campo("Hora (opcional)", inp("eHr", d.hora, "Ej.: 9:20 a.m."))}${campo("Notas", inp("eN", d.notas, "Lugar, horario, qué cambia"))}
     <button class="btn pri" id="eOk">Guardar</button>${e ? `<button class="btn bad" id="eDel">Borrar</button>` : ""}`,
     (bg, close) => {
-      bg.querySelector("#eOk").onclick = async () => { const nd = { titulo: val(bg, "eT"), hasta: val(bg, "eH"), notas: val(bg, "eN") }; const f = val(bg, "eD"); if (!nd.titulo || !f) { toast("Escribe el evento y la fecha"); return; }
+      bg.querySelector("#eOk").onclick = async () => { const nd = { titulo: val(bg, "eT"), tipo: val(bg, "eTp"), hasta: val(bg, "eH"), hora: val(bg, "eHr"), notas: val(bg, "eN") }; const f = val(bg, "eD"); if (!nd.titulo || !f) { toast("Escribe el evento y la fecha"); return; }
         await cGuardar("evento", f, e ? e.id : null, nd, `${e ? "Evento actualizado" : "Nuevo evento"}: ${nd.titulo} · ${corto(f)}`); close(); vEventos(); };
       const del = bg.querySelector("#eDel"); if (del) del.onclick = async () => { await cBorrar(e.id, `Se borró el evento ${d.titulo}`); close(); vEventos(); };
     });
@@ -1779,8 +1860,8 @@ function misAsignaciones(desde, hasta) {
 }
 function mieIr(v) { MIE.vista = v; vMiEspacio(); }
 function vMiEspacio() {
-  const V = MIE.vista && permPub(MIE.vista) ? MIE.vista : null;
-  const TIT = { asig: ["Mis asignaciones", "Reuniones, acomodadores y predicación"], pred: ["Predicación", "Salidas de la semana"], rec: ["Recordatorios", "Aseo de tu grupo y eventos"], inf: ["Mi informe", "Tu informe de cada mes"] };
+  const PV = { anun: "rec", eventos: "rec" }; const V = MIE.vista && permPub(PV[MIE.vista] || MIE.vista) ? MIE.vista : null;
+  const TIT = { asig: ["Mis asignaciones", "Reuniones, acomodadores y predicación"], pred: ["Predicación", "Salidas de la semana"], rec: ["Recordatorios", "Aseo de tu grupo"], inf: ["Mi informe", "Tu informe de cada mes"], anun: ["Tablero de anuncios", "Anuncios, documentos y cartas"], eventos: ["Eventos", "Asambleas, campañas y fechas especiales"] };
   document.querySelector("#cong .top").hidden = !V; $("#cBack").hidden = !V; $("#cBell").hidden = true;
   if (V) { $("#ctit").textContent = TIT[V][0]; $("#csub").textContent = TIT[V][1]; }
   const yo = CG.me; const hoy = HOY; const hasta = (() => { const m = mesMas(hoy.slice(0, 7), 1); return diasMes(m).pop(); })();
@@ -1806,20 +1887,28 @@ function vMiEspacio() {
   items.sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : (a.c === "mia" ? -1 : 1));
   home += `<div class="hweek"><div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Mi semana</div>
     ${items.length ? items.map(x => { const dd = new Date(x.f + "T12:00:00"); return `<div class="hev"><span class="d ${x.o ? "o" : x.c === "mia" ? "m" : ""}">${DS[dd.getDay()]}<small>${dd.getDate()} ${MES[dd.getMonth()].slice(0, 3)}</small></span><span style="min-width:0"><b>${esc(x.t)}</b><span class="s">${esc(x.s)}</span></span>${x.c === "mia" ? `<span class="pill t-warn" style="margin-left:auto;flex:none">Tuya</span>` : ""}</div>`; }).join("") : `<p class="note" style="padding:8px 0 10px">Esta semana no tienes asignaciones. 🙌</p>`}</div>`;
-  // ---- Contadores
-  const mi = mesesInforme(); const mAnt = mesMas(hoy.slice(0, 7), -1); const infAnt = infDe(mAnt);
-  const nSal = permPub("pred") ? [hoy.slice(0, 7), mesMas(hoy.slice(0, 7), 1)].flatMap(m => salidasDelMes(m)).filter(x => x.f >= hoy && x.f <= sem7).length : 0;
-  const c = [];
-  if (permPub("asig")) c.push([asig.length, "Asignaciones próximas", "var(--accent)", "mieA"]);
-  if (permPub("inf")) c.push([infAnt ? "✓" : "!", infAnt ? `Informe de ${MES[+mAnt.slice(5) - 1]} enviado` : `Falta tu informe de ${MES[+mAnt.slice(5) - 1]}`, infAnt ? "var(--ok)" : "var(--warn)", "mieI"]);
-  if (permPub("pred")) c.push([nSal, "Salidas de predicación esta semana", "var(--ok)", "mieP"]);
-  if (c.length) home += `<div class="hcnt" style="grid-template-columns:repeat(${c.length},1fr)">${c.map(([n, t, col, to]) => `<button data-ir="${to}"><b style="color:${col}">${n}</b><small>${t}</small></button>`).join("")}</div>`;
+  // ---- Tarjetas: Informe + Próximos (como en el tablero que nos mostraron)
+  const mAct = hoy.slice(0, 7), mAnt = mesMas(mAct, -1), iAnt = infDe(mAnt), iAct = infDe(mAct);
+  const esPrec = ["regular", "especial", "misionero"].includes(yo.precursor);
+  const lineaInf = (m, d, actual) => { const nom = MES[+m.slice(5) - 1];
+    if (d) return `<div class="iv"><b>${nom}</b><span class="ok">✓ Enviado${d.participo === false ? " · no participó" : ""}</span>${esPrec || d.aux ? `<span>${+d.horas || 0} h · ${+d.cursos || 0} cursos</span>` : `<span>${+d.cursos || 0} cursos</span>`}</div>`;
+    if (actual) return `<div class="iv"><b>${nom}</b><span>Se envía desde el 1 de ${MES[+mesMas(m, 1).slice(5) - 1]}</span></div>`;
+    return cerrado(m) ? `<div class="iv"><b>${nom}</b><span>Cerrado. Habla con tu encargado.</span></div>` : `<div class="iv"><b>${nom}</b><span class="wa">Falta enviarlo</span></div>`; };
+  const proxL = asig.slice(0, 3);
+  const tarjI = permPub("inf") ? `<button class="mcard ci" data-ir="mieI"><span class="mh"><b>Informe</b><span class="mas">＋</span></span>${lineaInf(mAnt, iAnt, false)}${lineaInf(mAct, iAct, true)}</button>` : "";
+  const tarjP = permPub("asig") ? `<button class="mcard cp" data-ir="mieA"><span class="mh"><b>Próximos</b>${asig.length ? `<span class="nb">${asig.length}</span>` : ""}</span>${proxL.map(x => `<div class="pv"><span>${x.ico}</span><span><b>${esc(x.que)}</b><small>${DIAS[isoDia(x.f)].toLowerCase()} ${fd(x.f).d}</small></span></div>`).join("") || `<small class="note">Sin asignaciones próximas 🙌🏽</small>`}</button>` : "";
+  if (tarjI || tarjP) home += `<div class="mcards ${tarjI && tarjP ? "" : "uno"}">${tarjI}${tarjP}</div>`;
+  // Tablero de anuncios (resumen)
+  if (permPub("rec")) { const vs = vistos(); const an = anunciosVigentes(); const nA = an.filter(a => (a.d.tipo || "anuncio") === "anuncio"), nD = an.filter(a => a.d.tipo === "doc");
+    const nuevo = l => l.filter(a => !vs.has(a.id)).length;
+    home += `<div class="hweek tab"><div class="t">📌 Tablero de anuncios</div><button class="hev" data-ir="mieN"><span class="evi">📢</span><span style="flex:1"><b>Anuncios</b></span>${nuevo(nA) ? `<span class="nbr">${nuevo(nA)}</span>` : `<span class="note">${nA.length}</span>`}</button><button class="hev" data-ir="mieN"><span class="evi">📄</span><span style="flex:1"><b>Documentos y cartas</b></span>${nuevo(nD) ? `<span class="nbr">${nuevo(nD)}</span>` : `<span class="note">${nD.length}</span>`}</button></div>`; }
   // ---- Secciones
   const SEC = [["mieA", "asig", "Mis asignaciones", "Reuniones, acomodadores y predicación", "t-acc", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>'],
     ["mieP", "pred", "Predicación", "Salidas de la semana", "t-ok", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'],
     ["mieR", "rec", "Recordatorios", "Aseo de tu grupo y eventos", "t-warn", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>'],
+    ["mieE", "rec", "Eventos", "Asambleas y campañas", "t-acc", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>'],
     ["mieI", "inf", "Mi informe", "Envíalo cada mes", "t-cyan", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>']].filter(x => permPub(x[1]));
-  if (SEC.length) home += `<div class="label" style="margin:4px 6px 10px">Secciones</div><div class="hubgrid">${SEC.map(([to, , n, d, tono, ico]) => `<button class="hcard cuad" data-ir="${to}"><span class="tile ${tono}">${ico}</span><span class="txt"><b>${n}</b><small>${d}</small></span></button>`).join("")}</div>`;
+  if (SEC.length) home += `<div class="label" style="margin:4px 6px 10px">Secciones</div><div class="hubgrid">${SEC.map(([to, , n, d, tono, ico]) => `<button class="hcard cuad" data-ir="${to}">${to === "mieA" && asig.length ? `<span class="bd n">${asig.length}</span>` : ""}<span class="tile ${tono}">${ico}</span><span class="txt"><b>${n}</b><small>${d}</small></span></button>`).join("")}</div>`;
   // ---- Detalle de cada sección
   if (V === "asig") {
     const filaA = x => { const F = fd(x.f); const dd = dias(hoy, x.f); return `<div class="card srow mie-a"><span class="dpill" style="background:var(--accent-soft);color:var(--accent)"><small>${DIAS[isoDia(x.f)].slice(0, 3)}</small>${F.d} ${F.m.slice(0, 3)}</span><div style="flex:1;min-width:0"><b>${x.ico} ${esc(x.que)}</b><div class="note">${esc(x.det)}</div></div>${dd <= 7 ? `<span class="pill t-warn">${dd === 0 ? "Hoy" : dd === 1 ? "Mañana" : `En ${dd} días`}</span>` : ""}</div>`; };
@@ -1843,13 +1932,16 @@ function vMiEspacio() {
     h += `</div>`;
   }
   if (V === "inf") h += `<div id="mieInf"></div>`;
+  if (V === "anun") h += htmlAnuncios(false);
+  if (V === "eventos") { const evs = R("evento").filter(e => (e.d.hasta || e.k) >= hoy).sort((a, b) => a.k < b.k ? -1 : 1); h += `<div class="list">${listaEventos(evs) || vacio("Sin eventos próximos.")}</div>`; }
   if (!V) h = home + `<button class="btn line" style="width:100%;margin-top:18px" id="mieSalir">Salir</button>`;
   else h += `<button class="btn line" style="width:100%;margin-top:18px" id="mieVolver">‹ Volver a Mi espacio</button>`;
   $("#cview").innerHTML = h; scrollTo(0, 0);
   const fuera = () => { MIE.vista = null; $("#cBack").hidden = false; $("#cBell").hidden = false; document.querySelector("#cong .top").hidden = false; $("#cong").classList.remove("mie"); $("#cong").hidden = true; salir(); };
   if (!V) { $("#mieSalir").onclick = fuera; $("#mieSalir2").onclick = fuera; $("#mieTema").onclick = () => typeof abrirApariencia === "function" ? abrirApariencia() : cambiarTema(); }
   else $("#mieVolver").onclick = () => mieIr(null);
-  const IR = { mieA: "asig", mieP: "pred", mieR: "rec", mieI: "inf" };
+  const IR = { mieA: "asig", mieP: "pred", mieR: "rec", mieI: "inf", mieN: "anun", mieE: "eventos" };
+  if (V === "anun") bindAnuncios(() => vMiEspacio());
   document.querySelectorAll("#cview [data-ir]").forEach(b => b.onclick = () => mieIr(IR[b.dataset.ir]));
   if (V === "inf") pintaMiInforme();
   if (V === "pred") pintaDiaPred();
