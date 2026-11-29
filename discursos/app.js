@@ -275,12 +275,12 @@ function vCal(){
   lista.forEach(p=>{
     const F=fd(p.f),o=H(p.o),[et,ec]=ESTADOS[p.e];
     if(!filtroE&&F.m!==mesAnt){h+=`<div class="mes">${F.m} ${F.y}</div>`;mesAnt=F.m}
-    if(p.e==="evento"){h+=`<button class="sat" data-f="${p.f}"><div class="dbox t-warn"><div class="d">${F.d}</div><div class="w">${F.m.slice(0,3)}</div></div><div class="tt"><span class="pill t-warn">Sin reunión</span><div class="ttl">Asamblea / evento</div><div class="who">No se asigna discurso</div></div></button>`;return}
+    if(p.e==="evento"){h+=`<button class="sat st-warn" data-f="${p.f}"><div class="dbox t-warn"><div class="d">${F.d}</div><div class="w">${F.m.slice(0,3)}</div></div><div class="tt"><span class="pill t-warn">Sin reunión</span><div class="ttl">Asamblea / evento</div><div class="who">No se asigna discurso</div></div></button>`;return}
     if(p.e==="sin"){
-      h+=`<button class="sat vacio" ${esAdmin()?`data-asig="${p.f}"`:`data-f="${p.f}"`}><div class="dbox t-idle"><div class="d">${F.d}</div><div class="w">${F.m.slice(0,3)}</div></div><span class="vtxt">Sin asignar</span>${esAdmin()?`<span class="vadd">+ Asignar</span>`:""}</button>`;
+      h+=`<button class="sat vacio st-bad" ${esAdmin()?`data-asig="${p.f}"`:`data-f="${p.f}"`}><div class="dbox t-idle"><div class="d">${F.d}</div><div class="w">${F.m.slice(0,3)}</div></div><span class="vtxt">Sin asignar</span>${esAdmin()?`<span class="vadd">+ Asignar</span>`:""}</button>`;
       return;
     }
-    h+=`<button class="sat" data-f="${p.f}">
+    h+=`<button class="sat st-${String(ec).replace("t-","")}" data-f="${p.f}">
       <div class="dbox ${ec}"><div class="d">${F.d}</div><div class="w">${F.m.slice(0,3)}</div></div>
       <div class="tt"><span class="pill ${ec}">${et}</span><div class="ttl">${p.d?`<span class="num">#${p.d}</span> ${esc(tit(p.d))}`:`<span class="sinnum">Discurso por definir</span>`}</div><div class="who">${o?esc(o.nombre)+" · "+esc(cname(o.cong)):"Sin orador"}</div></div></button>`;
   });
