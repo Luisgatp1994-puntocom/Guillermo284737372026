@@ -347,7 +347,7 @@ function vPred() {
       return `<button class="wkd ${f === PS.dia ? "on" : ""}" data-pd="${f}" style="--c:#${COLOR_DIA[dd]}"><small>${f === HOY ? "Hoy" : DIAS[dd].slice(0, 3)}</small><b>${fd(f).d}</b><i>${l.length ? (ok === l.length && f < HOY ? "✓" : "•".repeat(Math.min(l.length, 3))) : "–"}</i></button>`; }).join("")}</div>
     <div class="wkt">${(t => t[0].toUpperCase() + t.slice(1))(DIAS[isoDia(PS.dia)])} ${fd(PS.dia).d} de ${fd(PS.dia).m}</div>
     ${(l => l.length ? l.map(x => { const d = x.r.d; const v = visitaDe(x.f, x.r.id);
-      return `<div class="wki"><button class="wkbtn" data-sid="${x.r.id}"><b>${esc([d.turno, d.hora].filter(Boolean).join(" · "))}</b>${d.nota ? ` <span class="pill t-warn">${esc(d.nota)}</span>` : ""}<div class="note">👤 ${esc(nomCorto(d.capitan) || "Sin capitán")} · 📍 ${esc(d.lugar || "—")}</div><div class="note">🗺️ ${esc(nomTerr(d.territorio) || "—")}${x.fija ? " · fija" : ""}</div></button>${cAdmin() ? `<button class="chipo mini ${v ? "" : "off"}" data-hecha="${x.f}|${x.r.id}">${v ? "✓ Hecha" : "Marcar"}</button>` : v ? `<span class="pill t-ok">✓</span>` : ""}</div>`; }).join("") : `<div class="note" style="padding:6px 2px">No hay salida este día.</div>`)(sal7.filter(x => x.f === PS.dia))}
+      return `<div class="wki"><button class="shb" data-shs="${x.r.id}" data-shf="${x.f}" aria-label="Compartir por WhatsApp">${SVG.compartir}</button><button class="wkbtn" data-sid="${x.r.id}"><b>${esc([d.turno, d.hora].filter(Boolean).join(" · "))}</b>${d.nota ? ` <span class="pill t-warn">${esc(d.nota)}</span>` : ""}<div class="note">👤 ${esc(nomCorto(d.capitan) || "Sin capitán")} · 📍 ${esc(d.lugar || "—")}</div><div class="note">🗺️ ${esc(nomTerr(d.territorio) || "—")}${x.fija ? " · fija" : ""}</div></button>${cAdmin() ? `<button class="chipo mini ${v ? "" : "off"}" data-hecha="${x.f}|${x.r.id}">${v ? "✓ Hecha" : "Marcar"}</button>` : v ? `<span class="pill t-ok">✓</span>` : ""}</div>`; }).join("") : `<div class="note" style="padding:6px 2px">No hay salida este día.</div>`)(sal7.filter(x => x.f === PS.dia))}
   </div>`;
   const fechas = R("pred_salida").filter(r => r.d.tipo === "fecha" && r.d.fecha.startsWith(CG.mes)).sort((a, b) => a.d.fecha < b.d.fecha ? -1 : 1);
   h += `<details class="plg"><summary>Salidas fijas de cada semana <span class="pill t-idle">${fijas.length}</span></summary><div class="list" style="margin-top:8px">${fijas.length ? fijas.map(r => filaSalida(r, null)).join("") : vacio("Aún no hay salidas fijas. Agrega las de lunes a viernes.")}</div></details>`;
@@ -1393,7 +1393,7 @@ const icoEvento = e => tileSvg((EV_TIPOS.find(x => x[0] === tipoEvento(e)) || EV
 function rangoEvento(e) { const a = e.k, b = e.d.hasta && e.d.hasta !== e.k ? e.d.hasta : null; const F = f => { const [y, m, d] = f.split("-").map(Number); return { y, m, d }; };
   const x = F(a); if (!b) return `${DIAS[isoDia(a)].toLowerCase()}, ${x.d} de ${MES[x.m - 1]} de ${x.y}${e.d.hora ? " " + e.d.hora : ""}`;
   const z = F(b); return x.m === z.m && x.y === z.y ? `${x.d}-${z.d} de ${MES[x.m - 1]} de ${x.y}` : `${x.d} de ${MES[x.m - 1]}${x.y !== z.y ? " de " + x.y : ""}-${z.d} de ${MES[z.m - 1]} de ${z.y}`; }
-function listaEventos(evs) { return evs.map(e => `<button class="card evrow" data-eid="${e.id}">${icoEvento(e)}<span class="evt"><b>${esc(e.d.titulo)}</b><small>${rangoEvento(e)}</small>${e.d.notas ? `<small class="note">${esc(e.d.notas)}</small>` : ""}</span>${e.k >= HOY ? `<span class="pill t-acc">${dias(HOY, e.k) === 0 ? "Hoy" : dias(HOY, e.k) === 1 ? "Mañana" : dias(HOY, e.k) < 60 ? `En ${dias(HOY, e.k)} días` : `En ${Math.round(dias(HOY, e.k) / 30)} meses`}</span>` : (e.d.hasta || e.k) >= HOY ? `<span class="pill t-ok">En curso</span>` : ""}</button>`).join(""); }
+function listaEventos(evs) { return evs.map(e => `<div class="card evrow" role="button" data-eid="${e.id}">${icoEvento(e)}<span class="evt"><b>${esc(e.d.titulo)}</b><small>${rangoEvento(e)}</small>${e.d.notas ? `<small class="note">${esc(e.d.notas)}</small>` : ""}</span>${e.k >= HOY ? `<span class="pill t-acc">${dias(HOY, e.k) === 0 ? "Hoy" : dias(HOY, e.k) === 1 ? "Mañana" : dias(HOY, e.k) < 60 ? `En ${dias(HOY, e.k)} días` : `En ${Math.round(dias(HOY, e.k) / 30)} meses`}</span>` : (e.d.hasta || e.k) >= HOY ? `<span class="pill t-ok">En curso</span>` : ""}<button class="shb" data-she="${e.id}" aria-label="Compartir por WhatsApp">${SVG.compartir}</button></div>`).join(""); }
 /* ===== Íconos de línea (mismo estilo de la app) ===== */
 const _sv = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const SVG = {
@@ -1418,11 +1418,70 @@ const SVG = {
   barras: _sv('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   papel: _sv('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
   imagen: _sv('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>'),
+  reloj: _sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   tablero: _sv('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/>')
 };
 const tileSvg = (k, tono) => `<span class="tile ${tono} ti">${SVG[k] || SVG.pin}</span>`;
 const ICO_ASIG = { "📖": ["libro2", "t-acc"], "🎤": ["mic", "t-acc"], "📘": ["libro", "t-cyan"], "🙋": ["mano", "t-ok"], "🎙️": ["mic", "t-warn"], "🎛️": ["sliders", "t-bad"], "🗺️": ["mapa", "t-ok"] };
 const icoAsig = e => { const x = ICO_ASIG[e] || ["pin", "t-acc"]; return tileSvg(x[0], x[1]); };
+/* ===== Tarjeta para compartir por WhatsApp (imagen + texto abajo) ===== */
+const cuandoTxt = f => { const n = dias(HOY, f); return n === 0 ? "hoy" : n === 1 ? "mañana" : n === -1 ? "ayer" : ""; };
+const fechaBonita = f => { const [y, m, d] = f.split("-").map(Number); return `${DIAS[isoDia(f)].toLowerCase()} ${d} de ${MES[m - 1]}`; };
+function svgImg(k, color) { return new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null);
+  im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent((SVG[k] || SVG.pin).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ').replace(/currentColor/g, color)); }); }
+async function tarjetaImg({ etiqueta, titulo, sub, filas = [], pie, tono = "acc" }) {
+  try { await document.fonts.ready; } catch (e) {}
+  const P = { acc: ["#3437E0", "#E8E9FD"], ok: ["#2E9D62", "#E2F5EA"], warn: ["#D9861A", "#FDF1DC"], bad: ["#D9534F", "#FBE6E5"] }[tono] || ["#3437E0", "#E8E9FD"];
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  const F = (w, z) => `${w} ${z}px "Plus Jakarta Sans", -apple-system, system-ui, sans-serif`;
+  const rr = (X, Y, w, h, r, fill) => { x.beginPath(); x.roundRect(X, Y, w, h, r); x.fillStyle = fill; x.fill(); };
+  rr(0, 0, W, H, 0, "#F1F2FA");
+  x.save(); x.shadowColor = "rgba(30,36,90,.12)"; x.shadowBlur = 40; x.shadowOffsetY = 12; rr(60, 60, W - 120, H - 120, 56, "#FFFFFF"); x.restore();
+  // encabezado
+  rr(110, 110, 104, 104, 30, "#3437E0");
+  const lg = document.querySelector(".hubbrand svg.crab"); let lgOk = false;
+  if (lg) { const im = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(lg.outerHTML.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" ')); }); if (im) { x.drawImage(im, 124, 124, 76, 76); lgOk = true; } }
+  if (!lgOk) { x.fillStyle = "#fff"; x.font = F(800, 56); x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("C", 162, 164); }
+  x.textAlign = "left"; x.textBaseline = "alphabetic"; x.fillStyle = "#2C3150"; x.font = F(800, 44); x.fillText("CRABS", 240, 158); x.fillStyle = "#7D849F"; x.font = F(600, 30); x.fillText("Cong. Tierra Baja", 240, 200);
+  // etiqueta
+  let y = 300; x.font = F(800, 30); const et = (etiqueta || "").toUpperCase(); const ew = x.measureText(et).width + 56; if (et) { rr(110, y, ew, 62, 31, P[1]); x.fillStyle = P[0]; x.fillText(et, 138, y + 42); y += 110; }
+  // título (con salto de línea)
+  const envolver = (t, f, max) => { x.font = f; const out = []; let l = ""; for (const w of String(t).split(" ")) { const p = l ? l + " " + w : w; if (x.measureText(p).width > max && l) { out.push(l); l = w; } else l = p; } if (l) out.push(l); return out; };
+  x.fillStyle = "#141A33"; envolver(titulo, F(800, 76), W - 230).slice(0, 3).forEach(l => { x.font = F(800, 76); x.fillText(l, 110, y + 60); y += 88; });
+  if (sub) { x.fillStyle = "#7D849F"; envolver(sub, F(600, 36), W - 230).slice(0, 2).forEach(l => { x.font = F(600, 36); x.fillText(l, 110, y + 40); y += 48; }); }
+  y += 40; x.fillStyle = "#ECEEF6"; x.fillRect(110, y, W - 220, 3); y += 44;
+  for (const [ico, lab, val] of filas.filter(f => f && f[2])) {
+    rr(110, y, 104, 104, 30, P[1]); const im = await svgImg(ico, P[0]); if (im) x.drawImage(im, 134, y + 24, 56, 56);
+    x.fillStyle = "#7D849F"; x.font = F(700, 28); x.fillText(lab.toUpperCase(), 248, y + 40);
+    x.fillStyle = "#141A33"; const vl = envolver(val, F(800, 40), W - 380); x.font = F(800, 40); x.fillText(vl[0] + (vl.length > 1 ? "…" : ""), 248, y + 88); y += 140;
+    if (y > H - 260) break;
+  }
+  x.fillStyle = "#7D849F"; x.font = F(600, 30); x.textAlign = "center"; x.fillText(pie || "Enviado desde CRABS", W / 2, H - 110);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .92)); return blob;
+}
+async function compartirTarjeta(datos, nombre, mensaje) {
+  document.body.classList.add("loading");
+  try { const b = await tarjetaImg(datos); await entregar(new File([b], nombre + ".jpg", { type: "image/jpeg" }), nombre + ".jpg", "Imagen lista", mensaje); }
+  catch (e) { toast(e.message); } finally { document.body.classList.remove("loading"); }
+}
+function compartirSalida(id, f) {
+  const r = R("pred_salida").find(x => x.id === id); if (!r) return; const d = r.d; const cu = cuandoTxt(f);
+  const terr = nomTerr(d.territorio), cap = d.capitan ? nomCorto(d.capitan) : "";
+  const msg = `${saludoHora()}, hermanos 👋🏽\nLos invitamos a la predicación de ${cu ? cu + ", " : "el "}${fechaBonita(f)}:\n🕗 ${[d.turno, d.hora].filter(Boolean).join(" · ")}\n📍 ${d.lugar || "Por confirmar"}${terr ? `\n🗺️ Territorio: ${terr}` : ""}${cap ? `\n👤 Capitán: ${cap}` : ""}${d.modalidad ? `\n✉️ ${d.modalidad}` : ""}\n¡Los esperamos!`;
+  compartirTarjeta({ etiqueta: cu ? `${cu} · ${fechaBonita(f)}` : fechaBonita(f), titulo: "Predicación", sub: d.nota || "", tono: "ok",
+    filas: [["reloj", "Hora", [d.turno, d.hora].filter(Boolean).join(" · ")], ["pin", "Punto de encuentro", d.lugar], ["mapa", "Territorio", terr], ["persona", "Capitán", cap]], pie: "¡Los esperamos!" }, `Predicación ${f}`, msg);
+}
+function compartirEvento(id) {
+  const e = R("evento").find(x => x.id === id); if (!e) return; const d = e.d;
+  const msg = `${saludoHora()}, hermanos 👋🏽\nLes recordamos: ${d.titulo}\n📅 ${rangoEvento(e)}${d.notas ? `\n📝 ${d.notas}` : ""}`;
+  compartirTarjeta({ etiqueta: e.k >= HOY ? (dias(HOY, e.k) === 0 ? "Hoy" : dias(HOY, e.k) === 1 ? "Mañana" : `En ${dias(HOY, e.k)} días`) : "En curso", titulo: d.titulo, tono: "warn",
+    filas: [["calcheck", "Fecha", rangoEvento(e)], ["reloj", "Hora", d.hora], ["doc", "Notas", d.notas]] }, d.titulo, msg);
+}
+function compartirAsig(x) {
+  const cu = cuandoTxt(x.f);
+  const msg = `${saludoHora()} 👋🏽\nLes cuento que ${cu ? cu + " " : "el " + fechaBonita(x.f) + " "}tengo asignación: ${x.que}${x.det ? ` (${x.det})` : ""}.${/capit/i.test(x.que) ? "\n¡Los espero en la predicación!" : ""}`;
+  compartirTarjeta({ etiqueta: cu ? `${cu} · ${fechaBonita(x.f)}` : fechaBonita(x.f), titulo: x.que, sub: x.det, tono: "acc", filas: [["calcheck", "Fecha", fechaBonita(x.f)], ["persona", "Asignado", CG.me && CG.me.nombre]] }, x.que, msg);
+}
 /* ================= TABLERO DE ANUNCIOS ================= */
 const vistosKey = () => "dtb_vistos_" + (LS.get("dtb_uid") || "x");
 const vistos = () => { try { return new Set(JSON.parse(LS.get(vistosKey()) || "[]")); } catch (e) { return new Set(); } };
@@ -1940,7 +1999,7 @@ function vMiEspacio() {
   if (SEC.length) home += `<div class="label" style="margin:4px 6px 10px">Secciones</div><div class="hubgrid">${SEC.map(([to, , n, d, tono, ico]) => `<button class="hcard cuad" data-ir="${to}">${to === "mieA" && asig.length ? `<span class="bd n">${asig.length}</span>` : ""}<span class="tile ${tono}">${ico}</span><span class="txt"><b>${n}</b><small>${d}</small></span></button>`).join("")}</div>`;
   // ---- Detalle de cada sección
   if (V === "asig") {
-    const filaA = x => { const F = fd(x.f); const dd = dias(hoy, x.f); return `<div class="card srow mie-a"><span class="dpill" style="background:var(--accent-soft);color:var(--accent)"><small>${DIAS[isoDia(x.f)].slice(0, 3)}</small>${F.d} ${F.m.slice(0, 3)}</span><div style="flex:1;min-width:0"><b>${esc(x.que)}</b><div class="note">${esc(x.det)}</div></div>${dd <= 7 ? `<span class="pill t-warn">${dd === 0 ? "Hoy" : dd === 1 ? "Mañana" : `En ${dd} días`}</span>` : ""}</div>`; };
+    const filaA = x => { const F = fd(x.f); const dd = dias(hoy, x.f); return `<div class="card srow mie-a"><span class="dpill" style="background:var(--accent-soft);color:var(--accent)"><small>${DIAS[isoDia(x.f)].slice(0, 3)}</small>${F.d} ${F.m.slice(0, 3)}</span><div style="flex:1;min-width:0"><b>${esc(x.que)}</b><div class="note">${esc(x.det)}</div></div>${dd <= 7 ? `<span class="pill t-warn">${dd === 0 ? "Hoy" : dd === 1 ? "Mañana" : `En ${dd} días`}</span>` : ""}<button class="shb" data-sha="${x.f}|${esc(x.que)}" aria-label="Compartir por WhatsApp">${SVG.compartir}</button></div>`; };
     h += asig.length ? `<div class="list">${asig.slice(0, 3).map(filaA).join("")}</div>${asig.length > 3 ? `<details class="mas"><summary>Ver las otras ${asig.length - 3} asignaciones</summary><div class="list" style="margin-top:8px">${asig.slice(3).map(filaA).join("")}</div></details>` : ""}`
       : `<div class="card note" style="padding:16px">No tienes asignaciones de aquí a fin del próximo mes. 🙌</div>`;
   }
@@ -1980,7 +2039,7 @@ function pintaDiaPred() {
   document.querySelectorAll("[data-wd]").forEach(b => { b.classList.toggle("on", b.dataset.wd === MIE.dia); b.onclick = () => { MIE.dia = b.dataset.wd; pintaDiaPred(); }; });
   const f = MIE.dia; const sal = salidasDelMes(f.slice(0, 7)).filter(x => x.f === f);
   box.innerHTML = `<div class="wkt">${DIAS[isoDia(f)]} ${fd(f).d} de ${fd(f).m}</div>` + (sal.length ? sal.map(x => { const d = x.r.d; const t = R("territorio").find(r => r.id === d.territorio); const c = t && (t.d.centro || centroDe(t.d.area));
-    return `<div class="wki"><div style="flex:1;min-width:0"><b>${esc(d.turno || "")} · ${esc(d.hora || "")}</b><div class="note">📍 ${esc(d.lugar || "")}</div><div class="note">🗺️ ${esc(nomTerr(d.territorio) || "Sin territorio")}${d.capitan ? ` · Capitán: ${esc(nomCorto(d.capitan))}` : ""}</div></div>${c ? `<a class="btn line" style="flex:0 0 auto;padding:8px 10px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c.join(",")}">🧭</a>` : ""}</div>`; }).join("") : `<div class="note" style="padding:6px 2px">No hay salida programada este día.</div>`);
+    return `<div class="wki"><button class="shb" data-shs="${x.r.id}" data-shf="${f}" aria-label="Compartir por WhatsApp">${SVG.compartir}</button><div style="flex:1;min-width:0"><b>${esc(d.turno || "")} · ${esc(d.hora || "")}</b><div class="note">📍 ${esc(d.lugar || "")}</div><div class="note">🗺️ ${esc(nomTerr(d.territorio) || "Sin territorio")}${d.capitan ? ` · Capitán: ${esc(nomCorto(d.capitan))}` : ""}</div></div>${c ? `<a class="btn line" style="flex:0 0 auto;padding:8px 10px" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c.join(",")}">🧭</a>` : ""}</div>`; }).join("") : `<div class="note" style="padding:6px 2px">No hay salida programada este día.</div>`);
 }
 function mesesInforme() { const m = HOY.slice(0, 7); return [mesMas(m, -2), mesMas(m, -1), m]; }
 const infDe = mes => R("informe").find(x => x.k === mes + "|" + CG.me.persona);

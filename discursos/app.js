@@ -178,6 +178,10 @@ function cambiarTema(){const r=document.documentElement,dark=r.dataset.theme==="
 // Corrector ortográfico del teclado en todos los campos de texto (menos los que lo apagan a propósito: búsqueda, PIN)
 function activarOrtografia(raiz){(raiz.querySelectorAll?raiz:document).querySelectorAll('input:not([type]),input[type="text"],textarea').forEach(t=>{if(t.hasAttribute("autocorrect")||t.dataset.orto)return;t.dataset.orto="1";t.spellcheck=true;t.setAttribute("autocorrect","on");if(!t.hasAttribute("autocapitalize"))t.setAttribute("autocapitalize","sentences");t.lang="es"})}
 try{activarOrtografia(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches("input,textarea"))activarOrtografia(n.parentNode||document);else activarOrtografia(n)}}))).observe(document.body,{childList:true,subtree:true})}catch(e){}
+// Botones "compartir por WhatsApp" en cualquier vista (delegado)
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".shb");if(!b)return;e.stopPropagation();e.preventDefault();
+  if(b.dataset.shs)compartirSalida(b.dataset.shs,b.dataset.shf);else if(b.dataset.she)compartirEvento(b.dataset.she);
+  else if(b.dataset.sha){const[f,...q]=b.dataset.sha.split("|");const que=q.join("|");const x=(typeof misAsignaciones==="function"?misAsignaciones(f,f):[]).find(y=>y.que===que)||{f,que,det:""};compartirAsig(x)}},true);
 // Apariencia: modo claro/oscuro y tamaño de letra (como en JW Library)
 const ZOOMS=[.88,.94,1,1.07,1.14,1.22,1.3,1.4,1.5,1.62];
 function ponerZoom(i){const z=ZOOMS[i]||1;document.documentElement.style.setProperty("--z",z);document.documentElement.classList.toggle("zm",z!==1);LS.set("dtb_zoom",String(i))}
