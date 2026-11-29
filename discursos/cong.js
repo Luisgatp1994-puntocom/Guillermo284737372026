@@ -729,9 +729,36 @@ function vAsist() {
     h += `<div class="label">${REU[t]}${rs[t].n ? ` · promedio ${rs[t].prom}` : ""}</div><div class="card" style="padding:4px 14px">${fechas.map(f => { const r = asistDe(f, t); const fut = f > HOY;
       return `<button class="asr ${r ? "" : fut ? "fut" : "falta"}" data-af="${f}" data-at="${t}"><span><b>${DIAS[((new Date(f + "T12:00").getDay() + 6) % 7) + 1]} ${corto(f)}</b>${r ? `<small>${+r.d.sala || 0} en el salón · ${+r.d.zoom || 0} por videoconferencia</small>` : `<small>${fut ? "Próxima" : "Sin registrar"}</small>`}</span><b class="asn">${r ? totalAsist(r) : fut ? "" : "+"}</b></button>`; }).join("") || `<p class="note">No hay reuniones este mes.</p>`}</div>`;
   }
+  h += `<div class="acc"><button class="btn line" id="s88"><i>📤</i>Compartir registro S-88 (año ${anioServicio(CG.mes)})</button></div>`;
   h += `<p class="note" style="margin:10px 4px">Toca una reunión para anotar cuántos asistieron. El promedio del fin de semana suma las dos reuniones del sábado. Sirve para el informe a la sucursal.</p>`;
   $("#cview").innerHTML = h; ms.bind(); bindTabs();
   document.querySelectorAll("[data-af]").forEach(b => b.onclick = () => fichaAsist(b.dataset.af, b.dataset.at));
+  $("#s88").onclick = () => elegirFormato(`Asistencia S-88 · año de servicio ${anioServicio(CG.mes)}`, f => exportarS88(anioServicio(CG.mes), f));
+}
+// S-88: llena el formulario oficial (S-88-S.pdf) con la asistencia del año de servicio y el anterior
+async function exportarS88(anio, formato = "pdf") {
+  document.body.classList.add("loading");
+  try {
+    const L = await cargarPdfLib(); const base = await (await fetch("S-88-S.pdf")).arrayBuffer();
+    const pdf = await L.PDFDocument.load(base); const form = pdf.getForm(); const F = await pdf.embedFont(L.StandardFonts.HelveticaBold);
+    const R = {}; form.getFields().forEach(x => { const w = x.acroField.getWidgets()[0]; if (w) R[x.getName()] = w.getRectangle(); });
+    const pg = pdf.getPages()[0];
+    const put = (n, v) => { const r = R[n]; if (!r || v === "" || v == null) return; const t = String(v); let s = 10; while (F.widthOfTextAtSize(t, s) > r.width - 4 && s > 6) s -= .5; pg.drawText(t, { x: r.x + (r.width - F.widthOfTextAtSize(t, s)) / 2, y: r.y + (r.height - s * .7) / 2, size: s, font: F }); };
+    // tabla 1/3 = año actual (izquierda), 2/4 = año anterior (derecha)
+    [[anio, 1, 3], [anio - 1, 2, 4]].forEach(([a, tEs, tFs]) => {
+      const meses = mesesServicio(a); let hay = false; const proms = { es: [], fs: [] };
+      meses.forEach((m, i) => { const r = resumenAsist(m);
+        if (r.entre.n) { hay = true; put(`${tEs}-Meeting_${i + 1}`, r.entre.n); put(`${tEs}-Attendance_${i + 1}`, r.entre.tot); put(`${tEs}-Average_${i + 1}`, r.entre.prom); proms.es.push(r.entre.prom); }
+        if (r.fin.n) { hay = true; put(`${tFs}-Meeting_${i + 1}`, r.fin.n); put(`${tFs}-Attendance_${i + 1}`, r.fin.tot); put(`${tFs}-Average_${i + 1}`, r.fin.prom); proms.fs.push(r.fin.prom); } });
+      if (hay || a === anio) { put(`Service Year_${tEs}`, a); put(`Service Year_${tFs}`, a); }
+      const pm = l => l.length ? Math.round(l.reduce((x, y) => x + y, 0) / l.length) : "";
+      put(`${tEs}-Average_Total`, pm(proms.es)); put(`${tFs}-Average_Total`, pm(proms.fs));
+    });
+    pdf.catalog.delete(L.PDFName.of("AcroForm")); pg.node.delete(L.PDFName.of("Annots"));
+    const bytes = await pdf.save(); const nom = `Asistencia S-88 ${anio}.pdf`;
+    const blob = formato === "img" ? await pdfAImagenes(bytes, nom.replace(/\.pdf$/, "")) : new Blob([bytes], { type: "application/pdf" });
+    await entregar(blob, nom, formato === "img" ? "Imagen lista" : "PDF listo", `${saludoHora()}, hermanos 👋🏽\nLes comparto el registro de asistencia a las reuniones (S-88) del año de servicio ${anio}.`);
+  } catch (e) { toast(e.message); } finally { document.body.classList.remove("loading"); }
 }
 function fichaAsist(f, t) {
   if (!cAdmin()) { toast("Solo los administradores pueden anotar la asistencia"); return; }
