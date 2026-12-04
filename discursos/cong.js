@@ -613,7 +613,7 @@ async function pintarHubExtra(sabPend) {
     if (d && sinReunion(d)) return { f, o: 1, t: d.evento + (d.eventoTema ? " · " + d.eventoTema : ""), s: "No hay reunión entre semana" };
     if (!d || !d.t1 || !d.t1.titulo) return { f, t: "Vida y Ministerio", s: "Falta cargar el programa", c: "wa" };
     const n = asignVmc(d).length;
-    return { f, t: `Vida y Ministerio · ${cap(d.lectura)}`, s: (d.evento === V ? "Visita del superintendente · " : "") + (n >= 15 ? "✓ Programa completo" : n ? `${n} asignados, faltan algunos` : "Falta asignar"), c: n >= 15 ? "ok" : "bad" };
+    return { f, t: `Vida y Ministerio · ${cap(d.lectura)}`, s: (d.evento === V ? "Visita del superintendente · " : "") + (n >= metaVmc(d) ? "✓ Programa completo" : n ? `${n} asignados, faltan algunos` : "Falta asignar"), c: n >= metaVmc(d) ? "ok" : "bad" };
   };
   const disc = f => { const p = typeof getSab === "function" ? getSab(f) : null; const e = ev(f);
     if (p && p.e === "evento") return { f, o: 1, t: e ? e.d.titulo : "Sin reunión", s: "No hay discurso público" };
@@ -665,7 +665,7 @@ const ROT_TIPOS = { est: "Estudiantes", nomb: "Partes", acom: "Acomodadores" };
 // Todas las asignaciones como { id, f (fecha), tipo, que }
 function todasAsign() {
   const out = []; const add = (id, f, tipo, que) => { if (id) out.push({ id, f, tipo, que }); };
-  R("vmc").forEach(r => { const d = r.d; if (!d || !d.t1 || sinReunion(d)) return; const f = sumDias(r.k, 3);
+  R("vmc").forEach(r => { const d = vmcEf(r.d); if (!d || !d.t1 || sinReunion(d)) return; const f = sumDias(r.k, 3);
     add(d.lect.p, f, "est", "Lectura de la Biblia"); add(d.lect.a, f, "est", "Lectura (sala aux.)");
     (d.maestros || []).forEach((m, i) => { const t = `Parte ${4 + i}`; add(m.p, f, "est", t); add(m.a, f, "est", t + " (sala aux.)"); add(m.pa, f, "est", "Ayudante"); add(m.aa, f, "est", "Ayudante (sala aux.)"); });
     add(d.intro, f, "nomb", "Presidente"); add(d.oracion1, f, "nomb", "Oración inicial"); add(d.t1.p, f, "nomb", "Discurso de Tesoros"); add(d.t2.p, f, "nomb", "Perlas escondidas"); add(d.consejero, f, "nomb", "Consejero sala aux.");
@@ -783,7 +783,12 @@ const EVENTOS_VMC = ["Asamblea regional", "Asamblea de circuito", "Visita del su
 const sinReunion = d => d && d.evento && d.evento !== "Visita del superintendente de circuito";
 function semanasMes(ym) { const out = []; let l = lunesDe(ym + "-01"); if (l.slice(0, 7) < ym) l = sumDias(l, 7); while (l.slice(0, 7) === ym) { out.push(l); l = sumDias(l, 7); } return out; }
 const tituloSemana = l => { const fin = sumDias(l, 6); const a = fd(l), b = fd(fin); return a.m === b.m ? `${a.d}-${b.d} de ${b.m}` : `${a.d} de ${a.m} - ${b.d} de ${b.m}`; };
-const asignVmc = d => d && d.t1 ? [d.oracion1, d.intro, d.t1.p, d.t2.p, d.lect.p, d.lect.a, d.consejero, ...d.maestros.flatMap(m => [m.p, m.pa, m.a, m.aa]), ...d.vida.map(v => v.p), d.estudio.p, d.estudio.lector, d.oracion2].filter(Boolean) : [];
+// Sala auxiliar: se puede desactivar por semana (en visita del superintendente viene desactivada por defecto)
+const sinAuxDe = d => !!d && (d.sinAux ?? d.evento === "Visita del superintendente de circuito");
+// Copia de la semana sin las asignaciones de sala auxiliar cuando esa semana no hay sala auxiliar (no borra lo guardado)
+const vmcEf = d => { if (!d || !d.t1 || !sinAuxDe(d)) return d; return { ...d, consejero: "", lect: { ...d.lect, a: "" }, maestros: (d.maestros || []).map(m => ({ ...m, a: "", aa: "" })) }; };
+const metaVmc = d => sinAuxDe(d) ? 9 : 15;
+const asignVmc = d0 => { const d = vmcEf(d0); return d && d.t1 ? [d.oracion1, d.intro, d.t1.p, d.t2.p, d.lect.p, d.lect.a, d.consejero, ...d.maestros.flatMap(m => [m.p, m.pa, m.a, m.aa]), ...d.vida.map(v => v.p), d.estudio.p, d.estudio.lector, d.oracion2].filter(Boolean) : []; };
 // Última vez que cada hermano tuvo una asignación en Vida y Ministerio (para repartir parejo)
 function ultimasVmc(antesDe) { const u = {}; R("vmc").filter(r => r.k < antesDe).sort((a, b) => a.k < b.k ? -1 : 1).forEach(r => asignVmc(r.d).forEach(id => u[id] = r.k)); return u; }
 function hace(k, l) { if (!k) return "nunca"; const s = Math.round(dias(k, l) / 7); return s <= 0 ? "esta semana" : s === 1 ? "hace 1 sem" : `hace ${s} sem`; }
@@ -820,7 +825,7 @@ function vVmc() {
   for (const l of semanasMes(CG.mes)) {
     const r = R("vmc").find(x => x.k === l); const d = r ? r.d : null;
     const n = asignVmc(d).length;
-    const est = !d ? ["Vacío", "t-idle"] : sinReunion(d) ? ["Sin reunión", "t-warn"] : n >= 15 ? ["Completo", "t-ok"] : n ? [`${n} asignados`, "t-info"] : ["Falta asignar", "t-bad"];
+    const est = !d ? ["Vacío", "t-idle"] : sinReunion(d) ? ["Sin reunión", "t-warn"] : n >= metaVmc(d) ? ["Completo", "t-ok"] : n ? [`${n} asignados`, "t-info"] : ["Falta asignar", "t-bad"];
     h += `<button class="card trow st-${est[1].slice(2)}" data-sem="${l}"><span class="dpill" style="background:${sinReunion(d) ? "var(--warn-soft);color:var(--warn)" : "var(--accent-soft);color:var(--accent)"}">${fd(l).d}–${fd(sumDias(l, 6)).d}</span><div style="flex:1;min-width:0;text-align:left"><b>Semana ${tituloSemana(l)}</b><div class="note">${d ? (sinReunion(d) ? esc(d.evento + (d.eventoTema ? " · " + d.eventoTema : "")) + " · no hay reunión" : esc(d.lectura || "Sin lectura") + (d.t1.titulo ? " · " + esc(d.t1.titulo) : "")) : "Sin programa"}</div></div><span class="pill ${est[1]}">${est[0]}</span></button>`;
   }
   h += `</div><div class="acc">${cAdmin() ? `<button class="btn line" id="jwMes"><i>${SVG.bajar}</i>Traer de JW</button>` : ""}<button class="btn line" id="pdfVmc"><i>${SVG.compartir}</i>Compartir mes</button><button class="btn line" id="rotVmc"><i>${SVG.barras}</i>Rotación</button>${cAdmin() ? `<button class="btn line" id="s89Mes"><i>${SVG.papel}</i>Papeletas</button>` : ""}</div>`;
@@ -842,7 +847,7 @@ function vVmc() {
 }
 function fichaVmc(l) {
   const r = R("vmc").find(x => x.k === l); let d = r ? JSON.parse(JSON.stringify(r.d)) : VMC_BASE();
-  d = { ...VMC_BASE(), ...d }; d.maestros = d.maestros.map(m => ({ ref: "", ...m })); d.estudio = { ref: "", ...d.estudio };
+  d = { ...VMC_BASE(), ...d }; d.sinAux = sinAuxDe(d); d.maestros = d.maestros.map(m => ({ ref: "", ...m })); d.estudio = { ref: "", ...d.estudio };
   const ed = cAdmin(); const ult = ultimasVmc(l);
   const S = (id, v, sug, soloH) => selSug(id, v, sug, soloH, ult, l);
   const nomb = p => p.privilegio === "anciano" || p.privilegio === "siervo";
@@ -855,7 +860,7 @@ function fichaVmc(l) {
     const maestro = (m, i) => { const disc = /^Discurso/i.test(m.titulo);
       return `<div class="card vpart"><div class="vptit"><span class="vn" style="color:#A0701B">${4 + i}.</span> <input class="tin" id="mT${i}" value="${esc(m.titulo)}" placeholder="Título de la parte"> <input class="tin min" id="mM${i}" value="${esc(m.min)}" placeholder="min" inputmode="numeric"> <input class="tin ref" id="mR${i}" value="${esc(m.ref)}" placeholder="(lmd 2/4)"></div>
       <div class="vsala"><span>S. Princ.</span>${S("mP" + i, m.p, disc ? H : pub, disc)}${disc ? "" : `<span>Ayudante</span>${S("mPA" + i, m.pa, pub)}`}</div>
-      <div class="vsala"><span>S. Aux.</span>${S("mA" + i, m.a, disc ? H : pub, disc)}${disc ? "" : `<span>Ayudante</span>${S("mAA" + i, m.aa, pub)}`}</div></div>`; };
+      <div class="vsala vaux"><span>S. Aux.</span>${S("mA" + i, m.a, disc ? H : pub, disc)}${disc ? "" : `<span>Ayudante</span>${S("mAA" + i, m.aa, pub)}`}</div></div>`; };
     return `
     <div class="vhead"><span>${mi("nota")} Canción</span><input class="tin min" id="vC1" value="${esc(d.c1)}" inputmode="numeric"><span>y oración</span>${S("vO1", d.oracion1, nomb, true)}</div>
     <div class="vhead"><span>Presidente · Palabras de introd. (1 min)</span>${S("vI", d.intro, anc, true)}</div>
@@ -863,7 +868,7 @@ function fichaVmc(l) {
     <div class="card vpart"><div class="vptit"><span class="vn" style="color:#067876">1.</span> <input class="tin" id="vT1" value="${esc(d.t1.titulo)}" placeholder="Título del discurso"> <small>(10 mins)</small></div>${S("vT1p", d.t1.p, nomb, true)}</div>
     <div class="card vpart">${parte('<span style="color:#067876">2</span>', "Busquemos perlas escondidas", "10")}${S("vT2p", d.t2.p, nomb, true)}</div>
     <div class="card vpart"><div class="vptit"><span class="vn" style="color:#067876">3.</span> Lectura de la Biblia <small>(4 mins)</small>: <input class="tin" id="vLc" value="${esc(d.lect.cita)}" placeholder="Lam 1:8-18 (th 10)"></div>
-      <div class="vsala"><span>S. Princ.</span>${S("vLp", d.lect.p, p => H(p) && !nomb(p), true)}</div><div class="vsala"><span>S. Aux.</span>${S("vLa", d.lect.a, p => H(p) && !nomb(p), true)}</div><div class="vsala vcons"><span>Consejero sala aux.</span>${S("vCo", d.consejero, anc, true)}</div></div>
+      <div class="vsala"><span>S. Princ.</span>${S("vLp", d.lect.p, p => H(p) && !nomb(p), true)}</div><div class="vsala vaux"><span>S. Aux.</span>${S("vLa", d.lect.a, p => H(p) && !nomb(p), true)}</div><div class="vsala vcons vaux"><span>Consejero sala aux.</span>${S("vCo", d.consejero, anc, true)}</div></div>
     <div class="vsec" style="background:#A0701B">SEAMOS MEJORES MAESTROS</div>
     <div id="vMae">${d.maestros.map(maestro).join("")}</div>
     ${ed ? `<div class="row"><button class="btn line" id="vMas">+ Parte</button><button class="btn line" id="vMenos">− Parte</button></div>` : ""}
@@ -888,7 +893,8 @@ function fichaVmc(l) {
     <div id="vNormal" ${sinReunion(d) ? "hidden" : ""}>
       ${ed ? `<div class="row"><button class="btn line" id="vJW">${mi("bajar")} Traer programa de JW</button><button class="btn line" id="vSug">Sugerir los vacíos</button><button class="btn line" id="vS89">${mi("papel")} Papeletas S-89</button></div>` : ""}
       <label class="ic chk" style="margin:4px 0 8px"><input type="checkbox" id="vVisita" ${d.evento === "Visita del superintendente de circuito" ? "checked" : ""}> Visita del superintendente esta semana</label>
-      <div id="vCuerpo">${cuerpo()}</div>
+      <label class="ic chk" style="margin:0 0 8px"><input type="checkbox" id="vSinAux" ${d.sinAux ? "checked" : ""}> Sin sala auxiliar esta semana (solo sala principal)</label>
+      <div id="vCuerpo" class="${d.sinAux ? "sinaux" : ""}">${cuerpo()}</div>
     </div>
     <div id="vAviso"></div>
     <button class="btn line" id="vPdf" style="width:100%;margin-bottom:8px">${mi("compartir")} Compartir esta semana (imagen o PDF)</button>
@@ -897,7 +903,8 @@ function fichaVmc(l) {
       const q = s => bg.querySelector(s);
       if (!ed) bg.querySelectorAll("input,select").forEach(x => x.disabled = true);
       let sinR = sinReunion(d);
-      const vv = q("#vVisita"); if (vv) vv.addEventListener("change", () => { const n = q("#vEstN"), v = q("#vEstV"), o = q("#vO2SupW"); if (n) n.hidden = vv.checked; if (v) v.hidden = !vv.checked; if (o) o.hidden = !vv.checked; });
+      const sa = q("#vSinAux"); const marcaAux = () => q("#vCuerpo").classList.toggle("sinaux", sa.checked); if (sa) sa.addEventListener("change", marcaAux);
+      const vv = q("#vVisita"); if (vv) vv.addEventListener("change", () => { const n = q("#vEstN"), v = q("#vEstV"), o = q("#vO2SupW"); if (n) n.hidden = vv.checked; if (v) v.hidden = !vv.checked; if (o) o.hidden = !vv.checked; if (sa) { sa.checked = vv.checked; marcaAux(); } });
       bg.querySelectorAll("[data-ev]").forEach(b => b.onclick = () => { sinR = !!b.dataset.ev; bg.querySelectorAll("[data-ev]").forEach(x => x.classList.toggle("on", x === b)); q("#vEv").hidden = !sinR; q("#vNormal").hidden = sinR; programar(); });
       // ---- Guardado automático: guarda en silencio ~1 s después de cada cambio; el aviso a los hermanos sale una sola vez al cerrar ----
       const orig = r ? JSON.parse(JSON.stringify(r.d)) : null; let rid = r ? r.id : null, ultimo = null, timer = null, huboAuto = false;
@@ -918,7 +925,7 @@ function fichaVmc(l) {
         bg._alCerrar = () => { const nd = leer(); (async () => { await autoGuardar(); if (huboAuto && rid) { try { await rpc("cong_reg_guardar", { p_modulo: "vmc", p_clave: l, p_id: rid, p_d: nd, p_aviso: avisoDe(nd) }); } catch (e) {} await cCargar(); render(); } })(); }; }
       const leer = () => {
         if (sinR) return { ...d, evento: val(bg, "vE"), eventoTema: val(bg, "vEt"), lectura: val(bg, "vL") };
-        const nd = { ...d, evento: q("#vVisita").checked ? "Visita del superintendente de circuito" : "", eventoTema: "", lectura: val(bg, "vL"), c1: val(bg, "vC1"), oracion1: val(bg, "vO1"), intro: val(bg, "vI"), t1: { titulo: val(bg, "vT1"), min: "10", p: val(bg, "vT1p") }, t2: { titulo: "Busquemos perlas escondidas", min: "10", p: val(bg, "vT2p") }, lect: { cita: val(bg, "vLc"), p: val(bg, "vLp"), a: val(bg, "vLa") }, consejero: val(bg, "vCo"), maestros: [], c2: val(bg, "vC2"), vida: [], estudio: { p: val(bg, "vEc"), lector: val(bg, "vEl"), ref: d.estudio.ref || "", sup: val(bg, "vSup"), supT: mayus(val(bg, "vSupT")) }, c3: val(bg, "vC3"), oracion2: val(bg, "vO2"), oracion2Sup: !!(q("#vVisita").checked && q("#vO2Sup") && q("#vO2Sup").checked) };
+        const nd = { ...d, sinAux: q("#vSinAux").checked, evento: q("#vVisita").checked ? "Visita del superintendente de circuito" : "", eventoTema: "", lectura: val(bg, "vL"), c1: val(bg, "vC1"), oracion1: val(bg, "vO1"), intro: val(bg, "vI"), t1: { titulo: val(bg, "vT1"), min: "10", p: val(bg, "vT1p") }, t2: { titulo: "Busquemos perlas escondidas", min: "10", p: val(bg, "vT2p") }, lect: { cita: val(bg, "vLc"), p: val(bg, "vLp"), a: val(bg, "vLa") }, consejero: val(bg, "vCo"), maestros: [], c2: val(bg, "vC2"), vida: [], estudio: { p: val(bg, "vEc"), lector: val(bg, "vEl"), ref: d.estudio.ref || "", sup: val(bg, "vSup"), supT: mayus(val(bg, "vSupT")) }, c3: val(bg, "vC3"), oracion2: val(bg, "vO2"), oracion2Sup: !!(q("#vVisita").checked && q("#vO2Sup") && q("#vO2Sup").checked) };
         bg.querySelectorAll("#vMae .vpart").forEach((_, i) => nd.maestros.push({ titulo: mayus(val(bg, "mT" + i)), min: val(bg, "mM" + i), ref: val(bg, "mR" + i), p: val(bg, "mP" + i), pa: val(bg, "mPA" + i), a: val(bg, "mA" + i), aa: val(bg, "mAA" + i) }));
         let i = 0; while (q("#vV" + i)) { const vid = q("#vVv" + i).checked; nd.vida.push({ titulo: mayus(val(bg, "vV" + i)), min: val(bg, "vVm" + i) || "15", video: vid, texto: vid ? mayus(val(bg, "vVt" + i)) : "", p: vid ? "" : val(bg, "vVp" + i) }); i++; }
         return nd;
@@ -945,9 +952,9 @@ function fichaVmc(l) {
         const elegir = (filtro, sexo) => { const c = CG.personas.filter(p => filtro(p) && !usados.has(p.id) && (!sexo || p.sexo === sexo)).sort((a, b) => (ult[a.id] || "") < (ult[b.id] || "") ? -1 : (ult[a.id] || "") > (ult[b.id] || "") ? 1 : a.nombre.localeCompare(b.nombre)); const x = c[0]; if (x) usados.add(x.id); return x ? x.id : ""; };
         const llena = (o, k, f, sx) => { if (!o[k]) o[k] = elegir(f, sx); };
         llena(d, "intro", anc); llena(d, "oracion1", p => nomb(p)); llena(d.t1, "p", nomb); llena(d.t2, "p", nomb);
-        llena(d.lect, "p", p => H(p) && !nomb(p)); llena(d.lect, "a", p => H(p) && !nomb(p)); llena(d, "consejero", anc);
-        d.maestros.forEach(m => { const disc = /^Discurso/i.test(m.titulo); llena(m, "p", disc ? H : pub); llena(m, "a", disc ? H : pub);
-          if (!disc) { const sx = id => (P(id) || {}).sexo; llena(m, "pa", pub, sx(m.p)); llena(m, "aa", pub, sx(m.a)); } });
+        llena(d.lect, "p", p => H(p) && !nomb(p)); const sAux = q("#vSinAux").checked; if (!sAux) { llena(d.lect, "a", p => H(p) && !nomb(p)); llena(d, "consejero", anc); }
+        d.maestros.forEach(m => { const disc = /^Discurso/i.test(m.titulo); llena(m, "p", disc ? H : pub); if (!sAux) llena(m, "a", disc ? H : pub);
+          if (!disc) { const sx = id => (P(id) || {}).sexo; llena(m, "pa", pub, sx(m.p)); if (!sAux) llena(m, "aa", pub, sx(m.a)); } });
         d.vida.forEach(v => { if (!v.video) llena(v, "p", nomb); }); llena(d.estudio, "p", anc); llena(d.estudio, "lector", H); llena(d, "oracion2", nomb);
         q("#vCuerpo").innerHTML = cuerpo(); enlazar(); programar(); toast("Sugerí a quienes llevan más tiempo sin parte. Revisa antes de guardar.");
       };
@@ -970,7 +977,7 @@ function fichaVmc(l) {
     });
 }
 /* ================= Papeletas S-89 (asignación de estudiantes) ================= */
-function papeletas(d, l) {
+function papeletas(d, l) { d = vmcEf(d);
   if (!d || !d.t1 || sinReunion(d)) return [];
   const f = sumDias(l, 3), out = [];
   const add = (p, a, n, sala) => { if (p) out.push({ p, a, f, n, sala }); };
@@ -1038,13 +1045,14 @@ async function pdfVmc(semanas, titulo, mensaje, formato = "pdf") {
     const put = (c1, c2, t, o = {}) => { if (o.fill) pg.drawRectangle({ x: X[COL(c1)], y: y - RH, width: X[COL(c2) + 1] - X[COL(c1)], height: RH, color: hex(o.fill) }); if (o.box) pg.drawRectangle({ x: X[COL(c1)], y: y - RH, width: X[COL(c2) + 1] - X[COL(c1)], height: RH, borderColor: hex(NEGRO), borderWidth: .5 }); rich(c1, c2, [[t, o]], o); };
     const nombre = (c1, c2, id, o = {}) => put(c1, c2, N(id), { align: "center", box: true, fill: o.fill, color: o.color });
     const barra = (t, fill) => { put("A", "F", t, { align: "center", color: "FFFFFF", fill, size: 11 }); y -= RH; };
-    const sala = (l1, p, l2, a, chico) => { put("B", "B", l1, { bold: false, align: "right", size: chico ? 9 : 10.5 }); nombre("C", "D", p); put("E", "E", l2, { bold: false, align: "right", size: chico ? 9 : 10.5 }); nombre("F", "F", a); y -= RH; };
+    let SA = false; // semana sin sala auxiliar
+    const sala = (l1, p, l2, a, chico) => { put("B", "B", l1, { bold: false, align: "right", size: chico ? 9 : 10.5 }); nombre("C", "D", p); if (!SA) { put("E", "E", l2, { bold: false, align: "right", size: chico ? 9 : 10.5 }); nombre("F", "F", a); } y -= RH; };
     const linea = () => pg.drawLine({ start: { x: X[0], y: y }, end: { x: X[6], y: y }, thickness: .5, color: hex(NEGRO) });
     const filas = d => !d || sinReunion(d) ? 2 : 13 + d.maestros.reduce((s, m) => s + (m.pa || m.aa ? 3 : 2), 0) + d.vida.length;
     if (una) { const d1 = semanas[0][1] ? { ...VMC_BASE(), ...semanas[0][1] } : null; RH = Math.min(34, (PH - 2 * M - 16) / filas(d1)); FS = Math.min(1.75, RH / 16.5); }
     nueva();
     for (const [l, d0] of semanas) {
-      const d = d0 ? { ...VMC_BASE(), ...d0 } : null;
+      const d = d0 ? vmcEf({ ...VMC_BASE(), ...d0 }) : null; SA = sinAuxDe(d);
       if (y - filas(d) * RH < M + 20 && y < PH - M - 1) nueva();
       const y0 = y;
       put("A", "C", `SEMANA ${MX(tituloSemana(l))}`, { size: 11 }); put("D", "E", "Lectura semanal de la Biblia:", {}); put("F", "F", MX(d ? d.lectura : ""), { align: "center" }); y -= RH;
@@ -1058,7 +1066,7 @@ async function pdfVmc(semanas, titulo, mensaje, formato = "pdf") {
         rich("A", "E", [["2. ", { color: TEAL }], [d.t2.titulo || "Busquemos perlas escondidas", {}], [" (10 mins)", { size: 9 }]]); nombre("F", "F", d.t2.p); y -= RH;
         const cita = (d.lect.cita || "").match(/^(.*?)\s*(\(th[^)]*\))?\s*$/) || ["", d.lect.cita, ""];
         rich("A", "C", [["3. ", { color: TEAL }], ["Lectura de la Biblia", {}], [" (4 mins)", { size: 9 }], [":" + (cita[1] || ""), {}], ...(cita[2] ? [[" " + cita[2], { size: 9 }]] : [])]);
-        put("D", "E", "Consejero S. Aux.:", { align: "right", size: 9, color: "067876" }); nombre("F", "F", d.consejero, { fill: "CFEAE7", color: "05605E" }); y -= RH;
+        if (!SA) { put("D", "E", "Consejero S. Aux.:", { align: "right", size: 9, color: "067876" }); nombre("F", "F", d.consejero, { fill: "CFEAE7", color: "05605E" }); } y -= RH;
         sala("S. Princ.:", d.lect.p, "S. Aux.:", d.lect.a);
         barra("SEAMOS MEJORES MAESTROS", ORO);
         d.maestros.forEach((m, i) => {
@@ -1101,10 +1109,11 @@ async function xlsVmc(X) {
   const merge = (a, b) => ws.mergeCells(`${a}${r}:${b}${r}`);
   const nombre = (col, id, o = {}) => put(col + r, N(id), { align: "center", box: true, fill: o.fill, color: o.color, shrink: true });
   const barra = (t, fill) => { merge("A", "F"); put("A" + r, t, { align: "center", color: "FFFFFF", fill, size: 11 }); r++; };
-  const sala = (lab1, p, lab2, a, chico) => { put("B" + r, lab1, { bold: false, align: "right", size: chico ? 9 : 10.5 }); merge("C", "D"); nombre("C", p); put("E" + r, lab2, { bold: false, align: "right", size: chico ? 9 : 10.5 }); nombre("F", a); r++; };
+  let SAx = false;
+  const sala = (lab1, p, lab2, a, chico) => { put("B" + r, lab1, { bold: false, align: "right", size: chico ? 9 : 10.5 }); merge("C", "D"); nombre("C", p); if (!SAx) { put("E" + r, lab2, { bold: false, align: "right", size: chico ? 9 : 10.5 }); nombre("F", a); } r++; };
   const linea = row => ["A", "B", "C", "D", "E", "F"].forEach(c => { const x = ws.getCell(c + row); x.border = { ...(x.border || {}), bottom: fino }; });
   for (const l of semanasMes(CG.mes)) {
-    const rr = R("vmc").find(x => x.k === l); const d = rr ? { ...VMC_BASE(), ...rr.d } : null; const r0 = r;
+    const rr = R("vmc").find(x => x.k === l); const d = rr ? vmcEf({ ...VMC_BASE(), ...rr.d }) : null; const r0 = r; SAx = sinAuxDe(d);
     merge("A", "C"); put("A" + r, `SEMANA ${MX(tituloSemana(l))}`, { size: 11 }); merge("D", "E"); put("D" + r, "Lectura semanal de la Biblia:", { size: 10.5 }); put("F" + r, MX(d ? d.lectura : ""), { align: "center", shrink: true }); r++;
     if (!d) { barra("PROGRAMA PENDIENTE", "9E9E9E"); }
     else if (sinReunion(d)) { barra(MX(d.evento) + (d.eventoTema ? ` (${MX(d.eventoTema)})` : ""), TEAL); }
@@ -1116,7 +1125,7 @@ async function xlsVmc(X) {
       merge("A", "E"); rich("A" + r, [["2. ", { color: TEAL }], [d.t2.titulo || "Busquemos perlas escondidas", {}], [" (10 mins)", { size: 9 }]]); nombre("F", d.t2.p); r++;
       const cita = (d.lect.cita || "").match(/^(.*?)\s*(\(th[^)]*\))?\s*$/) || ["", d.lect.cita, ""];
       merge("A", "D"); rich("A" + r, [["3. ", { color: TEAL }], ["Lectura de la Biblia", {}], [" (4 mins)", { size: 9 }], [":" + (cita[1] || ""), {}], ...(cita[2] ? [[" " + cita[2], { size: 9 }]] : [])]);
-      put("E" + r, "Consejero S. Aux.:", { align: "right", size: 9, color: "067876" }); nombre("F", d.consejero, { fill: "CFEAE7", color: "05605E" }); r++;
+      if (!SAx) { put("E" + r, "Consejero S. Aux.:", { align: "right", size: 9, color: "067876" }); nombre("F", d.consejero, { fill: "CFEAE7", color: "05605E" }); } r++;
       sala("S. Princ.:", d.lect.p, "S. Aux.:", d.lect.a);
       barra("SEAMOS MEJORES MAESTROS", ORO);
       d.maestros.forEach((m, i) => {
@@ -1955,7 +1964,7 @@ function misAsignaciones(desde, hasta) {
   const yo = CG.me.persona, out = [];
   const add = (f, que, det, ico) => { if (f >= desde && f <= hasta) out.push({ f, que, det, ico }); };
   const P2 = id => nomCorto(id);
-  R("vmc").forEach(r => { const d = r.d; if (!d || !d.t1 || sinReunion(d)) return; const f = sumDias(r.k, 3); const V = "Vida y Ministerio";
+  R("vmc").forEach(r => { const d = vmcEf(r.d); if (!d || !d.t1 || sinReunion(d)) return; const f = sumDias(r.k, 3); const V = "Vida y Ministerio";
     const s = (id, txt, det) => { if (id === yo) add(f, txt, det || V, "📖"); };
     s(d.oracion1, "Oración inicial"); s(d.intro, "Presidente de la reunión");
     s(d.t1.p, `Discurso: «${d.t1.titulo}»`, "Tesoros de la Biblia · 10 min"); s(d.t2.p, "Busquemos perlas escondidas", "Tesoros de la Biblia · 10 min");
