@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<script src="inicio.js?v=7.4"></script>
+<script src="inicio.js?v=7.4.1"></script>
 <style>
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html,body{margin:0}
@@ -285,11 +285,11 @@ nav button{line-height:1.1}
 .wkt{font-weight:800;margin:14px 2px 6px}
 .wknav{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 10px}.wknav b{font-size:15px}
 .wkbtn{flex:1;min-width:0;border:0;background:none;text-align:left;color:var(--ink);cursor:pointer;padding:0;font:inherit}
-.plg{margin-top:12px}.tr-capa{position:fixed;inset:0;z-index:9999;animation:trIn .25s ease}.tr-capa.tr-sale{opacity:0;transition:opacity .2s}
+.plg{margin-top:12px}.tr-capa{position:fixed;inset:0;z-index:9999;animation:trIn .25s ease}.tr-sonda{position:fixed;left:0;top:0;width:1000px;height:1px;visibility:hidden;pointer-events:none}.tr-capa.tr-sale{opacity:0;transition:opacity .2s}
 .tr-hueco{position:fixed;border-radius:18px;box-shadow:0 0 0 9999px rgba(10,14,40,.62),0 0 0 3px rgba(255,255,255,.85);transition:all .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .tr-capa.centro .tr-hueco{box-shadow:0 0 0 9999px rgba(10,14,40,.62)}
-.tr-card{position:fixed;background:var(--surface);color:var(--ink);border-radius:22px;padding:16px 16px 14px;box-shadow:0 18px 44px rgba(0,0,0,.28);transition:top .32s cubic-bezier(.2,.8,.2,1),left .32s cubic-bezier(.2,.8,.2,1)}
-.tr-card.tr-in{animation:trPop .28s ease}.tr-card h3{margin:4px 0 6px;font-size:18px}.tr-txt{font-size:14.5px;line-height:1.45;color:var(--ink)}.tr-txt b{color:var(--accent)}
+.tr-card{display:flex;flex-direction:column;position:fixed;background:var(--surface);color:var(--ink);border-radius:22px;padding:16px 16px 14px;box-shadow:0 18px 44px rgba(0,0,0,.28);transition:top .32s cubic-bezier(.2,.8,.2,1),left .32s cubic-bezier(.2,.8,.2,1)}
+.tr-card.tr-in{animation:trPop .28s ease}.tr-card h3{margin:4px 0 6px;font-size:18px}.tr-txt{overflow:auto;min-height:0;-webkit-overflow-scrolling:touch;font-size:14.5px;line-height:1.45;color:var(--ink)}.tr-txt b{color:var(--accent)}
 .tr-top{display:flex;justify-content:space-between;align-items:center}.tr-n{font-size:12px;font-weight:800;color:var(--accent);background:var(--accent-soft);padding:3px 9px;border-radius:999px}
 .tr-x{background:none;border:0;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;padding:6px}
 .tr-dots{display:flex;gap:4px;margin:12px 0 10px;flex-wrap:wrap}.tr-dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.tr-dots i.ya{background:var(--accent-line)}.tr-dots i.on{width:18px;background:var(--accent)}
@@ -617,7 +617,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <div class="err" id="err"></div>
     <div class="pad" id="pad"></div>
   </div>
-  <div class="note" style="opacity:.6">v7.4</div>
+  <div class="note" style="opacity:.6">v7.4.1</div>
 </div>
 
 <div id="hub" hidden>
@@ -665,9 +665,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 </nav>
 </div>
 
-<script src="titulos.js?v=7.4"></script>
-<script src="app.js?v=7.4"></script>
-<script src="cong.js?v=7.4"></script>
-<script src="tour.js?v=7.4"></script>
+<script src="titulos.js?v=7.4.1"></script>
+<script src="app.js?v=7.4.1"></script>
+<script src="cong.js?v=7.4.1"></script>
+<script src="tour.js?v=7.4.1"></script>
 </body>
 </html>

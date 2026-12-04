@@ -1,7 +1,7 @@
 /* ---------- Recorrido guiado (tutorial) de CRABS ----------
    Se muestra una vez a cada persona en cada celular la primera vez que entra a esta versión.
    Se puede repetir desde Apariencia → "Ver el recorrido de la app". */
-const TOUR_VER = "1";
+const TOUR_VER = "2";
 const tourVisto = () => { try { return localStorage.getItem("crabs_tour_" + TOUR_VER + "_" + (localStorage.getItem("dtb_uid") || "x")) === "1"; } catch (e) { return true; } };
 const tourMarcar = () => { try { localStorage.setItem("crabs_tour_" + TOUR_VER + "_" + (localStorage.getItem("dtb_uid") || "x"), "1"); } catch (e) {} };
 
@@ -63,19 +63,24 @@ function iniciarTour(ctx) {
   if (!pasos.length) return;
   TOUR_ON = true; let i = 0;
   const cap = document.createElement("div"); cap.className = "tr-capa";
-  cap.innerHTML = `<div class="tr-hueco"></div><div class="tr-card" role="dialog" aria-live="polite"><div class="tr-top"><span class="tr-n"></span><button class="tr-x" aria-label="Saltar recorrido">Saltar</button></div><h3></h3><div class="tr-txt"></div><div class="tr-dots"></div><div class="tr-btns"><button class="btn line tr-ant">Atrás</button><button class="btn pri tr-sig">Siguiente</button></div></div>`;
+  cap.innerHTML = `<div class="tr-sonda"></div><div class="tr-hueco"></div><div class="tr-card" role="dialog" aria-live="polite"><div class="tr-top"><span class="tr-n"></span><button class="tr-x" aria-label="Saltar recorrido">Saltar</button></div><h3></h3><div class="tr-txt"></div><div class="tr-dots"></div><div class="tr-btns"><button class="btn line tr-ant">Atrás</button><button class="btn pri tr-sig">Siguiente</button></div></div>`;
   document.body.appendChild(cap);
   const hueco = cap.querySelector(".tr-hueco"), card = cap.querySelector(".tr-card");
   const fin = () => { tourMarcar(); TOUR_ON = false; removeEventListener("resize", ubicar); removeEventListener("scroll", ubicar, true); cap.classList.add("tr-sale"); setTimeout(() => cap.remove(), 220); };
+  // Calibración: con el tamaño de letra (zoom) las medidas de pantalla y las de posición no coinciden en todos los celulares.
+  // La sonda ocupa toda la pantalla en coordenadas de posición; su tamaño medido da el factor de conversión.
+  const sonda = cap.querySelector(".tr-sonda");
+  const escala = () => { const r = sonda.getBoundingClientRect(); const f = r.width / 1000 || 1; return { f, vw: (cap.getBoundingClientRect().width || innerWidth) / f, vh: (cap.getBoundingClientRect().height || innerHeight) / f }; };
   function ubicar() {
-    const p = pasos[i], el = p.sel ? trBuscar(p.sel) : null, vw = innerWidth, vh = innerHeight;
-    const w = Math.min(380, vw - 24); card.style.width = w + "px";
+    const p = pasos[i], el = p.sel ? trBuscar(p.sel) : null; const { f, vw, vh } = escala();
+    const w = Math.min(380, vw - 24); card.style.width = w + "px"; card.style.maxHeight = (vh - 24) + "px";
     if (!el) { hueco.style.cssText = `left:${vw / 2}px;top:${vh / 2}px;width:0;height:0;`; card.style.left = (vw - w) / 2 + "px"; card.style.top = Math.max(16, (vh - card.offsetHeight) / 2) + "px"; return; }
-    const r = el.getBoundingClientRect(), pad = 6;
+    const r0 = el.getBoundingClientRect(), pad = 6; const r = { left: r0.left / f, top: r0.top / f, width: r0.width / f, height: r0.height / f, bottom: r0.bottom / f };
     hueco.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px;`;
     const ch = card.offsetHeight; let top = r.bottom + 14;
     if (top + ch > vh - 12) top = r.top - ch - 14;
     if (top < 12) top = Math.min(vh - ch - 12, Math.max(12, r.bottom + 14));
+    top = Math.max(12, Math.min(top, vh - ch - 12));
     card.style.top = top + "px"; card.style.left = Math.min(vw - w - 12, Math.max(12, r.left + r.width / 2 - w / 2)) + "px";
   }
   function pintar() {
@@ -87,7 +92,7 @@ function iniciarTour(ctx) {
     card.querySelector(".tr-sig").textContent = i === pasos.length - 1 ? "¡Listo, a usarla!" : i === 0 ? "Empezar" : "Siguiente";
     cap.classList.toggle("centro", !el);
     card.classList.remove("tr-in"); void card.offsetWidth; card.classList.add("tr-in");
-    if (el) { const r = el.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 200) el.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(ubicar, 380); }
+    if (el) { const r = el.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 200) el.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(ubicar, 380); setTimeout(ubicar, 900); }
     ubicar();
   }
   card.querySelector(".tr-sig").onclick = () => { if (i < pasos.length - 1) { i++; pintar(); } else fin(); };
