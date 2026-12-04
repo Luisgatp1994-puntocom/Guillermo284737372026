@@ -3,7 +3,7 @@ const fs = require("fs"), path = require("path");
 const esbuild = require("esbuild");
 const SRC = __dirname, OUT = path.join(__dirname, "dist");
 const FUERA = new Set(["node_modules", "dist", "api", "build.js", "package.json", "package-lock.json", "vercel.json", ".vercel"]);
-const MINIFICAR = new Set(["app.js", "cong.js", "titulos.js", "inicio.js"]);
+const MINIFICAR = new Set(["app.js", "cong.js", "titulos.js", "inicio.js", "tour.js"]);
 fs.rmSync(OUT, { recursive: true, force: true });
 function copiar(dir, rel = "") {
   for (const n of fs.readdirSync(dir)) {

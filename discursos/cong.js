@@ -2070,6 +2070,7 @@ function vMiEspacio() {
   document.querySelectorAll("#cview [data-ir]").forEach(b => b.onclick = () => mieIr(IR[b.dataset.ir]));
   if (V === "inf") pintaMiInforme();
   if (V === "pred") pintaDiaPred();
+  if (!V && typeof tourAuto === "function") tourAuto();
 }
 function pintaDiaPred() {
   const box = $("#wkDet"); if (!box) return;

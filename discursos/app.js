@@ -184,6 +184,7 @@ function mostrarInicio(){
   $("#hubweek").innerHTML="";$("#hubnext").innerHTML="";$("#hubcnt").innerHTML="";$("#hublab").hidden=true;
   if(typeof pintarHubExtra==="function")pintarHubExtra(pend);
   scrollTo(0,0);
+  if(typeof tourAuto==="function")tourAuto();
 }
 function abrirSeccion(id){if(!puede(id))return toast("No tienes acceso a esa sección");if(id==="disc"){$("#hub").hidden=true;iniciarDiscursos()}else abrirCong(id)}
 function iniciar(){mostrarInicio()}
@@ -220,9 +221,11 @@ function abrirApariencia(){
     <div class="jwsz"><span class="a1">A</span><span class="a2">A</span><div class="jwtr"><div class="jwtk">${ZOOMS.map(()=>"<i></i>").join("")}</div><input type="range" min="0" max="${ZOOMS.length-1}" step="1" value="${zi}" aria-label="Tamaño de la letra"></div></div>
     <p class="jwprev">Así se verá el texto en toda la app.</p>
     <button class="btn line" id="zReset" style="width:100%;margin-top:6px">Volver al tamaño normal</button>
-    ${PIN?`<div class="flab" style="margin-top:20px">Seguridad</div><p class="note" style="margin:0 0 8px">Si perdiste un celular o entraste en uno ajeno, cierra la sesión allá. Aquí sigues dentro.</p><button class="btn line" id="segOtros" style="width:100%">Cerrar sesión en mis otros dispositivos</button>`:""}</div>`;
+    ${PIN?`<div class="flab" style="margin-top:20px">Seguridad</div><p class="note" style="margin:0 0 8px">Si perdiste un celular o entraste en uno ajeno, cierra la sesión allá. Aquí sigues dentro.</p><button class="btn line" id="segOtros" style="width:100%">Cerrar sesión en mis otros dispositivos</button>`:""}
+    ${PIN&&typeof iniciarTour==="function"?`<div class="flab" style="margin-top:20px">Ayuda</div><button class="btn line" id="verTour" style="width:100%">Ver el recorrido de la app</button>`:""}</div>`;
   document.body.appendChild(bg);
   const close=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)close()};bg.querySelector("[data-close]").onclick=close;
+  const vt=bg.querySelector("#verTour");if(vt)vt.onclick=()=>{close();setTimeout(()=>iniciarTour(),250)};
   const so=bg.querySelector("#segOtros");if(so)so.onclick=async()=>{try{const n=await rpc("cong_sesiones_cerrar",{});toast(n?`Listo: se cerraron ${n} ${n===1?"sesión":"sesiones"}`:"No tenías otras sesiones abiertas")}catch(e){toast(e.message)}};
   const marca=()=>bg.querySelectorAll("[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===(r.dataset.theme||"light")));marca();
   bg.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{r.dataset.theme=b.dataset.t;LS.set("dtb_tema",b.dataset.t);marca()});
